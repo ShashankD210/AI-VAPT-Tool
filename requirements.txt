@@ -33,7 +33,7 @@ alembic>=1.11.1
 
 # Security / Auth
 cryptography>=41.0.2
-pyjwt>=2.8.0
+pyjwt>=2.15.1
 passlib>=1.7.4
 bcrypt>=4.0.1
 
