@@ -2,16 +2,12 @@
 from __future__ import annotations
 
 import re
-import urllib3
 from typing import Any
 
 from src.exceptions import ScanError
 from src.utils.logger import setup_logger
 
 logger = setup_logger("vapt.web")
-
-# Suppress insecure HTTPS warnings during scanning
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # Common vulnerability patterns for CVE detection
 XSS_PATTERNS = [
@@ -31,7 +27,7 @@ SQLI_PATTERNS = [
 ]
 
 HEADERS_SECURITY_CHECKS = {
-    "x-frame-options": {"missing": "Clickjacking risk (CVE-2012-5195)"},
+    "x-frame-options": {"missing": "Clickjacking risk"},
     "x-content-type-options": {"missing": "MIME sniffing risk"},
     "x-xss-protection": {"missing": "XSS filter disabled"},
     "content-security-policy": {"missing": "No CSP header"},
@@ -49,7 +45,7 @@ class WebScanner:
             import requests  # type: ignore
             from requests.exceptions import RequestException
 
-            response = requests.get(target, timeout=10, verify=False)
+            response = requests.get(target, timeout=10, verify=True)
             headers = response.headers
 
             for header, issue in HEADERS_SECURITY_CHECKS.items():
@@ -58,7 +54,8 @@ class WebScanner:
                         "type": "missing-header",
                         "severity": "medium",
                         "finding": f"Missing {header} header",
-                        "cve": issue["missing"],
+                        "cve": None,
+                        "reference_note": issue["missing"],
                         "location": target,
                     })
                     summary["medium"] += 1
@@ -70,7 +67,8 @@ class WebScanner:
                         "type": "xss",
                         "severity": "high",
                         "finding": "Potential XSS pattern detected",
-                        "cve": "CVE-2024-XXXX (example)",
+                        "cve": None,
+                        "reference_note": "Heuristic pattern match; manually validate exploitability.",
                         "location": target,
                     })
                     summary["high"] += 1
