@@ -10,10 +10,9 @@ logger = setup_logger("vapt.cloud")
 
 # Common cloud service vulnerabilities
 CLOUD_VULNERABILITIES = {
-    "s3": {"severity": "critical", "cve": "CVE-2024-21617", "finding": "Public S3 bucket"},
-    "azure-blob": {"severity": "critical", "cve": "CVE-2024-38071", "finding": "Public blob container"},
-    "gcs": {"severity": "critical", "cve": None,
-                            "reference_note": "Public accessibility requires authorization and policy validation; no CVE inferred.", "finding": "Public GCS bucket"},
+    "s3": {"severity": "critical", "cve": None, "finding": "Public S3 bucket"},
+    "azure-blob": {"severity": "critical", "cve": None, "finding": "Public blob container"},
+    "gcs": {"severity": "critical", "cve": None, "finding": "Public GCS bucket"},
 }
 
 
@@ -38,7 +37,8 @@ class CloudScanner:
                             "type": "public-storage",
                             "severity": "critical",
                             "finding": "Publicly accessible cloud storage",
-                            "cve": "CVE-2024-27098",
+                            "cve": None,
+                            "reference_note": "Public accessibility requires authorization and policy validation; no CVE inferred.",
                             "location": url,
                         })
                         summary["critical"] += 1
