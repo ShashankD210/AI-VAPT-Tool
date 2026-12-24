@@ -15,7 +15,7 @@ sudo chown -R root:vapt /opt/vapt-tool
 sudo chmod -R u=rwX,g=rX,o= /opt/vapt-tool
 sudo python3 -m venv /opt/vapt-tool/.venv
 sudo /opt/vapt-tool/.venv/bin/python -m pip install --upgrade pip
-sudo /opt/vapt-tool/.venv/bin/python -m pip install -e '/opt/vapt-tool[scan,report]'\n# Add api-redis to the extras above only if using a shared Redis limiter.
+sudo /opt/vapt-tool/.venv/bin/python -m pip install -e '/opt/vapt-tool[scan,report]'
 ```
 
 The application tree should remain read-only to the service account. The systemd unit creates writable state and log directories under `/var/lib/vapt-tool` and `/var/log/vapt-tool`.
@@ -28,7 +28,9 @@ sudo install -o root -g vapt -m 0640 deployment/vapt.env.example /etc/vapt-tool/
 sudoedit /etc/vapt-tool/vapt.env
 ```
 
-Replace the placeholder token with a unique high-entropy value (at least 32 characters) and replace the example allowlist with exact approved hostnames, IP addresses, or cloud bucket identifiers. Do not use wildcards. Keep this file out of source control and backup systems that are not approved for secrets.\n\nFor a multi-worker or multi-host deployment, install the optional `api-redis` extra and set `VAPT_RATE_LIMIT_REDIS_URL` in this environment file to a private Redis endpoint (prefer `rediss://` with an ACL-scoped user). For example, change the install command in step 1 to include `api-redis`: `'/opt/vapt-tool[scan,report,api-redis]'`. Restrict Redis network access to the application hosts and do not reuse the API bearer token as the Redis credential. When configured, the API shares its POST rate counter through Redis and fails closed with HTTP 503 if Redis becomes unavailable. Verify Redis connectivity before enabling the service.
+Replace the placeholder token with a unique high-entropy value (at least 32 characters) and replace the example allowlist with exact approved hostnames, IP addresses, or cloud bucket identifiers. Do not use wildcards. Keep this file out of source control and backup systems that are not approved for secrets.
+
+For a multi-worker or multi-host deployment, install the optional `api-redis` extra and set `VAPT_RATE_LIMIT_REDIS_URL` in this environment file to a private Redis endpoint (prefer `rediss://` with an ACL-scoped user). For example, change the install command in step 1 to include `api-redis`: `'/opt/vapt-tool[scan,report,api-redis]'`. Restrict Redis network access to the application hosts and do not reuse the API bearer token as the Redis credential. When configured, the API shares its POST rate counter through Redis and fails closed with HTTP 503 if Redis becomes unavailable. Verify Redis connectivity before enabling the service.
 
 ## 3. Install and review the systemd unit
 
