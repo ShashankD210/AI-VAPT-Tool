@@ -265,10 +265,10 @@ def create_app() -> "FastAPI":
     def require_api_access(authorization: Optional[str] = Header(default=None)) -> None:
         """Require a server-side bearer token for every operational API route."""
         expected = os.environ.get("VAPT_API_TOKEN", "").strip()
-        if not expected:
+        if len(expected) < 32:
             raise HTTPException(
                 status_code=503,
-                detail="API is disabled until VAPT_API_TOKEN is configured.",
+                detail="VAPT_API_TOKEN must contain at least 32 characters.",
             )
         from src.api.security import authorization_matches
         if not authorization_matches(authorization, expected):
