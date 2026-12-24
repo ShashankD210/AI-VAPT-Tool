@@ -1,7 +1,6 @@
 """Cloud scanner for misconfiguration detection."""
 from __future__ import annotations
 
-import urllib3
 from typing import Any
 
 from src.exceptions import ScanError
@@ -9,13 +8,11 @@ from src.utils.logger import setup_logger
 
 logger = setup_logger("vapt.cloud")
 
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-
 # Common cloud service vulnerabilities
 CLOUD_VULNERABILITIES = {
-    "s3": {"severity": "critical", "cve": "CVE-2024-21617", "finding": "Public S3 bucket"},
-    "azure-blob": {"severity": "critical", "cve": "CVE-2024-38071", "finding": "Public blob container"},
-    "gcs": {"severity": "critical", "cve": "CVE-2024-27098", "finding": "Public GCS bucket"},
+    "s3": {"severity": "critical", "cve": None, "finding": "Public S3 bucket"},
+    "azure-blob": {"severity": "critical", "cve": None, "finding": "Public blob container"},
+    "gcs": {"severity": "critical", "cve": None, "finding": "Public GCS bucket"},
 }
 
 
@@ -33,14 +30,15 @@ class CloudScanner:
             if target.startswith(("s3://", "http")):
                 url = target if target.startswith("http") else f"https://{target[5:]}"
                 try:
-                    resp = requests.get(url, timeout=5, verify=False)
+                    resp = requests.get(url, timeout=5, verify=True)
                     if resp.status_code == 200:
                         services.append({"name": "s3", "status": "accessible"})
                         vulnerabilities.append({
                             "type": "public-storage",
                             "severity": "critical",
                             "finding": "Publicly accessible cloud storage",
-                            "cve": "CVE-2024-27098",
+                            "cve": None,
+                            "reference_note": "Public accessibility requires authorization and policy validation; no CVE inferred.",
                             "location": url,
                         })
                         summary["critical"] += 1
@@ -53,7 +51,8 @@ class CloudScanner:
                     "type": "metadata-exposure",
                     "severity": "critical",
                     "finding": "Cloud metadata endpoint exposed (IMDS)",
-                    "cve": "CVE-2024-1086",
+                    "cve": None,
+                    "reference_note": "Metadata endpoint indicator; exposure is not proven by this string match.",
                     "location": "169.254.169.254",
                 })
                 summary["critical"] += 1

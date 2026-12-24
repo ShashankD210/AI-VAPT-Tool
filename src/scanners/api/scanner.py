@@ -2,15 +2,12 @@
 from __future__ import annotations
 
 import re
-import urllib3
 from typing import Any
 
 from src.exceptions import ScanError
 from src.utils.logger import setup_logger
 
 logger = setup_logger("vapt.api")
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # API vulnerability patterns
 JSON_INJECTION_PATTERNS = [
@@ -40,7 +37,7 @@ class APIScanner:
             for path in paths:
                 url = target.rstrip("/") + path
                 try:
-                    resp = requests.get(url, timeout=5, verify=False)
+                    resp = requests.get(url, timeout=5, verify=True)
                     endpoints_tested += 1
 
                     csp = resp.headers.get("content-security-policy")
@@ -49,7 +46,8 @@ class APIScanner:
                             "type": "missing-csp",
                             "severity": "high",
                             "finding": "API endpoint lacks CSP header",
-                            "cve": "CVE-2024-21617",
+                            "cve": None,
+                            "reference_note": "Missing CSP is a configuration finding, not a CVE attribution.",
                             "location": url,
                         })
                         summary["high"] += 1
@@ -60,7 +58,8 @@ class APIScanner:
                             "type": "credential-exposure",
                             "severity": "critical",
                             "finding": "API key exposed in response",
-                            "cve": "CVE-2024-38416",
+                            "cve": None,
+                            "reference_note": "Potential credential exposure; validate the value and its ownership.",
                             "location": url,
                         })
                         summary["critical"] += 1

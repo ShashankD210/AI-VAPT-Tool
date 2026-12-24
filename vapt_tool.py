@@ -702,7 +702,7 @@ def run_server() -> None:
     """Start the uvicorn web / API server."""
     import uvicorn  # type: ignore
 
-    host = os.environ.get("VAPT_HOST", "0.0.0.0")
+    host = os.environ.get("VAPT_HOST", "127.0.0.1")
     port = int(os.environ.get("VAPT_PORT", "8000"))
     workers = int(os.environ.get("VAPT_WORKERS", "1"))
     reload = os.environ.get("VAPT_RELOAD", "false").lower() in (
