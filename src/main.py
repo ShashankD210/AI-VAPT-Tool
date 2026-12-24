@@ -39,7 +39,7 @@ def run_server():
     import uvicorn
     from src.api.server import create_app
 
-    host = os.environ.get("VAPT_HOST", "0.0.0.0")
+    host = os.environ.get("VAPT_HOST", "127.0.0.1")
     port = int(os.environ.get("VAPT_PORT", "8000"))
     workers = int(os.environ.get("VAPT_WORKERS", "1"))
     reload = os.environ.get("VAPT_RELOAD", "false").lower() in ("1", "true", "yes")
@@ -50,6 +50,17 @@ def run_server():
 
 
 def run_scan(target: str, scan_type: str):
+    from vapt_tool import config
+    from src.api.security import configured_scan_targets, is_target_allowed
+
+    allowed_targets = configured_scan_targets(
+        config.get("security.scan_allowed_targets", []),
+        os.environ.get("VAPT_SCAN_ALLOWED_TARGETS"),
+    )
+    if not is_target_allowed(target, scan_type, allowed_targets):
+        print("[-] Refusing out-of-scope or invalid target; configure an exact allowlist entry.")
+        raise SystemExit(2)
+
     print(f"[*] Starting {scan_type} scan on {target}...")
     if scan_type == "web":
         from src.scanners.web.scanner import WebScanner
