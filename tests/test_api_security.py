@@ -33,3 +33,48 @@ def test_exact_target_scope(target, scan_type, allowlist, expected):
 
 def test_scope_is_empty_by_default():
     assert not is_target_allowed("https://example.com", "web", [])
+
+
+def test_scan_api_requires_authentication_and_explicit_scope(monkeypatch):
+    from fastapi.testclient import TestClient
+    import vapt_tool
+
+    monkeypatch.setenv("VAPT_API_TOKEN", "test-token")
+    monkeypatch.setenv("VAPT_SCAN_ALLOWED_TARGETS", "approved.example")
+
+    class FakeScanner:
+        def run(self, target):
+            return {"target": target, "status": "completed"}
+
+    monkeypatch.setattr(vapt_tool, "_get_scanner", lambda scan_type: FakeScanner)
+    client = TestClient(vapt_tool.create_app())
+
+    unauthorized = client.post(
+        "/scan", json={"target": "https://approved.example", "type": "web"}
+    )
+    assert unauthorized.status_code == 401
+
+    out_of_scope = client.post(
+        "/scan",
+        json={"target": "https://other.example", "type": "web"},
+        headers={"Authorization": "Bearer test-token"},
+    )
+    assert out_of_scope.status_code == 403
+
+    allowed = client.post(
+        "/scan",
+        json={"target": "https://approved.example/path", "type": "web"},
+        headers={"Authorization": "Bearer test-token"},
+    )
+    assert allowed.status_code == 200
+    assert allowed.json()["status"] == "completed"
+
+
+def test_operational_api_is_disabled_without_token(monkeypatch):
+    from fastapi.testclient import TestClient
+    import vapt_tool
+
+    monkeypatch.delenv("VAPT_API_TOKEN", raising=False)
+    client = TestClient(vapt_tool.create_app())
+    response = client.post("/agent/env-details/generate", json={})
+    assert response.status_code == 503
