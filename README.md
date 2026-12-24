@@ -3,6 +3,18 @@
 AI-Powered Vulnerability Assessment & Penetration Testing Tool for detecting security vulnerabilities and CVEs.
 
 ## Quick Start
+
+Install the core package and optional scanner/report dependencies:
+
+```bash
+python -m pip install -e '.[scan,report]'
+```
+
+For development and tests, use `python -m pip install -e '.[scan,report,dev]'`.
+
+**Authorization and scope:** Only scan systems you own or have explicit written permission to assess. Define an approved target scope before scanning. Network and cloud checks can generate traffic or touch sensitive infrastructure.
+
+The API binds to `127.0.0.1` by default. Set `VAPT_HOST` explicitly when remote access is required, and configure `security.cors_origins` to exact trusted browser origins.
 ```bash
 # Install dependencies
 pip install fastapi uvicorn pyyaml celery requests beautifulsoup4 weasyprint
