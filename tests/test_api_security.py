@@ -39,7 +39,7 @@ def test_scan_api_requires_authentication_and_explicit_scope(monkeypatch):
     from fastapi.testclient import TestClient
     import vapt_tool
 
-    monkeypatch.setenv("VAPT_API_TOKEN", "test-token")
+    monkeypatch.setenv("VAPT_API_TOKEN", "test-token-which-is-long-enough-for-tests-123456")
     monkeypatch.setenv("VAPT_SCAN_ALLOWED_TARGETS", "approved.example")
 
     class FakeScanner:
@@ -57,14 +57,14 @@ def test_scan_api_requires_authentication_and_explicit_scope(monkeypatch):
     out_of_scope = client.post(
         "/scan",
         json={"target": "https://other.example", "type": "web"},
-        headers={"Authorization": "Bearer test-token"},
+        headers={"Authorization": "Bearer test-token-which-is-long-enough-for-tests-123456"},
     )
     assert out_of_scope.status_code == 403
 
     allowed = client.post(
         "/scan",
         json={"target": "https://approved.example/path", "type": "web"},
-        headers={"Authorization": "Bearer test-token"},
+        headers={"Authorization": "Bearer test-token-which-is-long-enough-for-tests-123456"},
     )
     assert allowed.status_code == 200
     assert allowed.json()["status"] == "completed"
