@@ -13,7 +13,7 @@ source .venv/bin/activate
 
 For development and tests, run `./install.sh --dev`.
 
-**Authorization:** Only assess systems you own or have explicit written permission to test. The HTTP API requires a bearer token and an exact target allowlist before it will run scans. The command-line scanner remains a local operator workflow; verify authorization and scope before using it.
+**Authorization:** Only assess systems you own or have explicit written permission to test. Both the HTTP API and command-line scanner require an exact target allowlist before running a scan. An empty allowlist denies all real scans.
 
 ## API security configuration
 
@@ -26,7 +26,7 @@ export VAPT_API_RATE_LIMIT=60
 python vapt_tool.py server
 ```
 
-Alternatively, configure `security.scan_allowed_targets` as a YAML list in `vapt_config.yaml`. The environment variable overrides the YAML list. Entries are exact hostnames, IP addresses, or cloud bucket identifiers; wildcard and suffix matching are deliberately unsupported. Web/API targets must be HTTP(S) URLs, network targets must be single IP addresses, and cloud targets may be an S3 bucket identifier or HTTP(S) URL.
+Alternatively, configure `security.scan_allowed_targets` as a YAML list in `vapt_config.yaml`. The environment variable overrides the YAML list. Entries are exact hostnames, IP addresses, or cloud bucket identifiers; wildcard and suffix matching are deliberately unsupported. The same configuration is enforced by `vapt_tool.py scan` and the legacy `python -m src.main scan` entry point. Web/API targets must be HTTP(S) URLs, network targets must be single IP addresses, and cloud targets may be an S3 bucket identifier or HTTP(S) URL.
 
 The API binds to `127.0.0.1` by default. Configure `security.cors_origins` with exact trusted browser origins if browser access is needed. Do not expose the service directly to the internet; use the reviewed TLS reverse-proxy template in `deployment/nginx-vapt.conf`.
 

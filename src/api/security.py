@@ -59,6 +59,15 @@ def target_identifier(target: str, scan_type: str) -> str:
     raise ValueError("Unsupported scan type")
 
 
+def configured_scan_targets(configured_targets: Iterable[str], environment_value: Optional[str] = None) -> list[str]:
+    """Resolve the exact allowlist, with a non-empty environment override."""
+    if environment_value and environment_value.strip():
+        return [item.strip() for item in environment_value.split(",") if item.strip()]
+    if isinstance(configured_targets, str):
+        return [item.strip() for item in configured_targets.split(",") if item.strip()]
+    return [str(item).strip() for item in (configured_targets or []) if str(item).strip()]
+
+
 def is_target_allowed(
     target: str, scan_type: str, allowed_targets: Iterable[str]
 ) -> bool:
