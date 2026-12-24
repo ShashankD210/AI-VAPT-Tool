@@ -51,3 +51,6 @@ vapt = "vapt_tool:main"
 
 [tool.setuptools]
 py-modules = ["vapt_tool"]
+
+[tool.setuptools.packages.find]
+include = ["src", "src.*"]
