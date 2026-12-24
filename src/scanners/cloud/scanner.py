@@ -30,7 +30,7 @@ class CloudScanner:
             if target.startswith(("s3://", "http")):
                 url = target if target.startswith("http") else f"https://{target[5:]}"
                 try:
-                    resp = requests.get(url, timeout=5, verify=True)
+                    resp = requests.get(url, timeout=5, verify=True, allow_redirects=False)
                     if resp.status_code == 200:
                         services.append({"name": "s3", "status": "accessible"})
                         vulnerabilities.append({

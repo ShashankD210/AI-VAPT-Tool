@@ -45,7 +45,7 @@ class WebScanner:
             import requests  # type: ignore
             from requests.exceptions import RequestException
 
-            response = requests.get(target, timeout=10, verify=True)
+            response = requests.get(target, timeout=10, verify=True, allow_redirects=False)
             headers = response.headers
 
             for header, issue in HEADERS_SECURITY_CHECKS.items():
