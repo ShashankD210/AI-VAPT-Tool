@@ -31,6 +31,8 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from starlette.requests import Request
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # VERSION
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -236,7 +238,7 @@ class TrainingPipeline:
 # ═══════════════════════════════════════════════════════════════════════════════
 def create_app() -> "FastAPI":
     """Application factory used by uvicorn."""
-    from fastapi import Depends, FastAPI, Header, HTTPException, Request  # type: ignore
+    from fastapi import Depends, FastAPI, Header, HTTPException  # type: ignore
     from fastapi.middleware.cors import CORSMiddleware  # type: ignore
     from src.api.security import configured_scan_targets, is_target_allowed
     from src.api.rate_limit import APIRateLimitMiddleware
