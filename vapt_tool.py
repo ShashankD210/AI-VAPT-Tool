@@ -242,7 +242,8 @@ def create_app() -> "FastAPI":
     from fastapi.middleware.cors import CORSMiddleware  # type: ignore
     from src.api.security import configured_scan_targets, is_target_allowed
     from src.api.rate_limit import APIRateLimitMiddleware
-    from src.intel.osv import OsvQueryError, query_osv\n    from src.intel.sbom import analyze_sbom
+    from src.intel.osv import OsvQueryError, query_osv
+    from src.intel.sbom import analyze_sbom
     from starlette.concurrency import run_in_threadpool
 
     app = FastAPI(
