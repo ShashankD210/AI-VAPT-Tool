@@ -37,7 +37,7 @@ class APIScanner:
             for path in paths:
                 url = target.rstrip("/") + path
                 try:
-                    resp = requests.get(url, timeout=5, verify=True)
+                    resp = requests.get(url, timeout=5, verify=True, allow_redirects=False)
                     endpoints_tested += 1
 
                     csp = resp.headers.get("content-security-policy")
