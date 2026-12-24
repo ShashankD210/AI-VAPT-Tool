@@ -45,7 +45,7 @@ def test_cyclonedx_extracts_versioned_purls_and_deduplicates(monkeypatch):
     assert result["queried_count"] == 1
     assert result["skipped_count"] == 1
     assert result["vulnerable_component_count"] == 1
-    assert result["components"][0]["cve_ids"] == ["CVE-2024-12345"]
+    assert result["components"][0]["vulnerabilities"][0]["cve_ids"] == ["CVE-2024-12345"]
     assert captured["url"] == "https://api.osv.dev/v1/querybatch"
     assert captured["payload"]["queries"][0]["package"]["purl"] == "pkg:pypi/requests@2.31.0"
 
