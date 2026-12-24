@@ -24,7 +24,7 @@ def test_redis_limiter_allows_requests_and_uses_atomic_script():
     async def app(scope, receive, send):
         called.append(True)
 
-    middleware = APIRateLimitMiddleware(app, limit=2, redis_url="redis://unused")
+    middleware = APIRateLimitMiddleware(app, limit=2)
     middleware._redis = redis
     async def send(message):
         pass
@@ -41,7 +41,7 @@ def test_redis_limiter_rejects_over_limit():
     redis = FakeRedis(count=3)
     async def app(scope, receive, send):
         raise AssertionError("app must not run")
-    middleware = APIRateLimitMiddleware(app, limit=2, redis_url="redis://unused")
+    middleware = APIRateLimitMiddleware(app, limit=2)
     middleware._redis = redis
     messages = []
     async def send(message):
@@ -59,7 +59,7 @@ def test_redis_limiter_fails_closed_when_backend_unavailable():
     redis = FakeRedis(error=ConnectionError("offline"))
     async def app(scope, receive, send):
         raise AssertionError("app must not run")
-    middleware = APIRateLimitMiddleware(app, limit=2, redis_url="redis://unused")
+    middleware = APIRateLimitMiddleware(app, limit=2)
     middleware._redis = redis
     messages = []
     async def send(message):
