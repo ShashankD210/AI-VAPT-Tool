@@ -57,6 +57,7 @@ The response includes OSV advisory IDs and CVE aliases when present. OSV data is
 ## Production deployment templates
 
 The repository includes:
+- `deployment/nginx-http-rate-limit.conf`: shared Nginx request-zone directive; include it from the global `http` context before enabling the server block.
 - `deployment/vapt-tool.service`: systemd unit with a dedicated non-root `vapt` account, filesystem protections, and loopback binding.
 - `deployment/vapt.env.example`: secret and target-scope environment template.
 - `deployment/nginx-vapt.conf`: TLS reverse proxy and gateway request throttling.
