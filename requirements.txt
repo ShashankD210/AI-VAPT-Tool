@@ -1,7 +1,7 @@
 # Core runtime (always required)
 fastapi>=0.100.0
 uvicorn[standard]>=0.23.0
-pydantic>=2.0.0
+pydantic>=2.14.4
 pyyaml>=6.0.1
 python-dotenv>=1.0.0
 click>=8.1.4
