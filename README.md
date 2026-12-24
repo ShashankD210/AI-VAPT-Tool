@@ -102,9 +102,11 @@ Findings are heuristic; manually validate severity and exploitability. Synthetic
 ```bash
 python -m pip install -e ".[dev]"
 python -m pip check
+python -m pip install pip-audit
+pip-audit --strict
 python -m compileall -q vapt_tool.py src tests
 python -m pytest -q
 bash -n install.sh
 ```
 
-CI runs these checks on Python 3.11 and 3.12, including mocked HTTP scanner tests. No live target is contacted by the scanner regression suite.
+CI runs these checks on Python 3.10, 3.11, and 3.12 and audits the installed core/development environment with pip-audit. Optional extras are not installed by the default CI job and should be audited in the deployment environment as well. No live target is contacted by the scanner regression suite.
