@@ -10,16 +10,16 @@ logger = setup_logger("vapt.network")
 
 # Common vulnerable services and their CVEs
 VULNERABLE_SERVICES = {
-    21: {"service": "ftp", "severity": "high", "cve": "CVE-2019-4058"},
-    22: {"service": "ssh", "severity": "medium", "cve": "CVE-2023-38408"},
-    23: {"service": "telnet", "severity": "critical", "cve": "CVE-2022-32165"},
-    25: {"service": "smtp", "severity": "medium", "cve": "CVE-2023-49103"},
-    80: {"service": "http", "severity": "medium", "cve": "CVE-2024-38416"},
-    443: {"service": "https", "severity": "medium", "cve": "CVE-2024-47424"},
-    3306: {"service": "mysql", "severity": "high", "cve": "CVE-2024-2984"},
-    5432: {"service": "postgresql", "severity": "high", "cve": "CVE-2024-4322"},
-    6379: {"service": "redis", "severity": "critical", "cve": "CVE-2022-35951"},
-    27017: {"service": "mongodb", "severity": "high", "cve": "CVE-2024-5535"},
+    21: {"service": "ftp", "severity": "high", "cve": None},
+    22: {"service": "ssh", "severity": "medium", "cve": None},
+    23: {"service": "telnet", "severity": "critical", "cve": None},
+    25: {"service": "smtp", "severity": "medium", "cve": None},
+    80: {"service": "http", "severity": "medium", "cve": None},
+    443: {"service": "https", "severity": "medium", "cve": None},
+    3306: {"service": "mysql", "severity": "high", "cve": None},
+    5432: {"service": "postgresql", "severity": "high", "cve": None},
+    6379: {"service": "redis", "severity": "critical", "cve": None},
+    27017: {"service": "mongodb", "severity": "high", "cve": None},
 }
 
 
@@ -49,7 +49,8 @@ class NetworkScanner:
                                     "type": "open-port",
                                     "severity": svc_info["severity"],
                                     "finding": f"Open port {port} - {svc_info['service']} service",
-                                    "cve": svc_info["cve"],
+                                    "cve": None,
+                                    "reference_note": "Open port/service fingerprint alone does not identify a CVE; validate product version and configuration.",
                                     "location": f"{target}:{port}",
                                 })
                                 summary[svc_info["severity"]] += 1
