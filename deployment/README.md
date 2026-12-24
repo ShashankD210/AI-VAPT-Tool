@@ -76,6 +76,21 @@ If your Nginx distribution does not include `conf.d` from `http`, add the rate-z
 - Review Nginx access/error logs, API logs, and scan outputs for sensitive data retention.
 - Revisit the Nginx rate, burst, request size, and timeouts against expected workload and abuse risk.
 
+## 6. Run the production host verification checks
+
+After installing the unit, Nginx site, environment file, and Redis configuration, run the read-only verifier from the repository root:
+
+```bash
+export VAPT_PUBLIC_HEALTH_URL=https://your-real-host.example/health
+sudo --preserve-env=VAPT_PUBLIC_HEALTH_URL bash deployment/verify-host.sh
+```
+
+The verifier reads `VAPT_RATE_LIMIT_REDIS_URL` from the protected root-owned environment file. It checks the environment-file owner/mode, application directory permissions, systemd unit syntax and hardening properties, service activity, Nginx configuration syntax, local API health, optional public HTTPS health, Redis PING, and the shared rate-limit counter. When Redis is configured, it runs `deployment/verify-redis-sharing.py`, which creates two independent middleware instances and confirms that the first POST is allowed and the second is rejected by the same Redis counter. This tests the shared backend integration, not traffic distribution through a production load balancer.
+
+The verifier prints available UFW/nftables/iptables rules for operator review; it does not decide whether the organization's firewall policy is correct. Confirm inbound 80/443 and denied public access to 8000/Redis against the approved network policy. Review `systemd-analyze security`; its score is advisory and must be assessed against host requirements.
+
+If Redis is not configured, shared multi-worker rate limiting is not verified. If `VAPT_PUBLIC_HEALTH_URL` is omitted, public TLS, certificate-chain, and proxy routing are not verified. Do not mark production acceptance complete until those checks have been run with actual host values.
+
 ## Important limitations
 
 Without `VAPT_RATE_LIMIT_REDIS_URL`, the built-in API limiter is in-memory and per worker. Nginx's shared zone provides a gateway-level limit for this single-host deployment. For multi-worker or multi-host deployments, install the `api-redis` extra and configure the shared Redis URL, or enforce limits through a shared gateway/WAF. Redis failure intentionally denies POST requests with HTTP 503 rather than silently falling back to per-process counters. The OSV.dev endpoint requires outbound HTTPS access. OSV matches are package-version advisory candidates, not proof that a deployed artifact is exploitable. Keep scanner targets within a written authorized scope.
