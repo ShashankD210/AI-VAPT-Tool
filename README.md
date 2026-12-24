@@ -22,12 +22,15 @@ Set a high-entropy API token and an explicit comma-separated allowlist before st
 ```bash
 export VAPT_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 export VAPT_SCAN_ALLOWED_TARGETS="app.example.com,192.0.2.10,approved-storage-bucket"
+export VAPT_API_RATE_LIMIT=60
 python vapt_tool.py server
 ```
 
 Alternatively, configure `security.scan_allowed_targets` as a YAML list in `vapt_config.yaml`. The environment variable overrides the YAML list. Entries are exact hostnames, IP addresses, or cloud bucket identifiers; wildcard and suffix matching are deliberately unsupported. Web/API targets must be HTTP(S) URLs, network targets must be single IP addresses, and cloud targets may be an S3 bucket identifier or HTTP(S) URL.
 
-The API binds to `127.0.0.1` by default. Configure `security.cors_origins` with exact trusted browser origins if browser access is needed. Do not expose the service directly to the internet; use a reviewed TLS reverse proxy and secret manager.
+The API binds to `127.0.0.1` by default. Configure `security.cors_origins` with exact trusted browser origins if browser access is needed. Do not expose the service directly to the internet; use the reviewed TLS reverse-proxy template in `deployment/nginx-vapt.conf`.
+
+All POST endpoints are rate-limited per client IP by the API process (default 60 requests/minute, configurable with `VAPT_API_RATE_LIMIT`). This in-memory limiter is defense-in-depth only and is not shared across workers/instances. The Nginx template adds a gateway-level limit; use a shared gateway/WAF or Redis-backed limiter for multi-instance deployments.
 
 Example authorized scan request:
 
@@ -37,6 +40,29 @@ curl -X POST http://127.0.0.1:8000/scan \
   -H "Content-Type: application/json" \
   -d '{"target":"https://app.example.com","type":"web"}'
 ```
+
+## Version-specific vulnerability intelligence
+
+The API exposes an authenticated OSV.dev lookup for an explicitly supplied package ecosystem, package name, and exact version. It does not infer versions from ports or scan remote hosts:
+
+```bash
+curl -X POST http://127.0.0.1:8000/intel/osv/query \
+  -H "Authorization: Bearer $VAPT_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"ecosystem":"PyPI","name":"requests","version":"2.31.0"}'
+```
+
+The response includes OSV advisory IDs and CVE aliases when present. OSV data is an enrichment signal, not a definitive determination that a deployed artifact is exploitable. Verify package provenance, vendor advisories, patched versions, backports, and runtime inventory before assigning severity or remediation.
+
+## Production deployment templates
+
+The repository includes:
+- `deployment/nginx-http-rate-limit.conf`: shared Nginx request-zone directive; include it from the global `http` context before enabling the server block.
+- `deployment/vapt-tool.service`: systemd unit with a dedicated non-root `vapt` account, filesystem protections, and loopback binding.
+- `deployment/vapt.env.example`: secret and target-scope environment template.
+- `deployment/nginx-vapt.conf`: TLS reverse proxy and gateway request throttling.
+
+These are templates, not an automatic deployment. Before enabling them, install the project under `/opt/vapt-tool`, create the `vapt` service account and writable state/log directories, install the environment file as root-owned mode `0640`, replace the example hostname/certificate paths, and configure the Nginx `limit_req_zone` directive in its global `http` context. Review OS-specific systemd restrictions and test the proxy configuration before exposing the service. Do not commit real tokens or certificates.
 
 ## Commands
 
@@ -52,9 +78,10 @@ curl -X POST http://127.0.0.1:8000/scan \
 
 ## API endpoints
 
-`GET /` and `GET /health` are public status endpoints. All POST endpoints require `Authorization: Bearer $VAPT_API_TOKEN`:
+`GET /` and `GET /health` are public status endpoints. All POST endpoints require `Authorization: Bearer $VAPT_API_TOKEN` and are rate-limited:
 
 - `POST /scan` — requires an exact match in the configured scan allowlist.
+- `POST /intel/osv/query` — exact package ecosystem/name/version lookup in OSV.dev.
 - `POST /agent/random-scan` — returns synthetic data only; does not scan a target.
 - `POST /agent/env-details/parse`
 - `POST /agent/env-details/generate`
@@ -73,9 +100,10 @@ Findings are heuristic; manually validate severity and exploitability. Synthetic
 
 ```bash
 python -m pip install -e ".[dev]"
+python -m pip check
 python -m compileall -q vapt_tool.py src tests
 python -m pytest -q
 bash -n install.sh
 ```
 
-CI runs these checks on pushes and pull requests.
+CI runs these checks on Python 3.11 and 3.12, including mocked HTTP scanner tests. No live target is contacted by the scanner regression suite.
