@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 
 OSV_QUERY_URL = "https://api.osv.dev/v1/query"
 _ALLOWED_ECOSYSTEMS = {
-    "Alpine", "Android", " crates.io", "CRAN", "Debian", "Go", "Hex",
+    "Alpine", "Android", "crates.io", "CRAN", "Debian", "Go", "Hex",
     "Linux", "Maven", "npm", "NuGet", "Packagist", "Pub", "PyPI",
     "RubyGems", "crates.io",
 }
