@@ -1,7 +1,7 @@
 """Tests for API authentication and scope enforcement."""
 import pytest
 
-from src.api.security import authorization_matches, is_target_allowed
+from src.api.security import authorization_matches, configured_scan_targets, is_target_allowed
 
 
 def test_bearer_token_requires_exact_match():
@@ -78,3 +78,10 @@ def test_operational_api_is_disabled_without_token(monkeypatch):
     client = TestClient(vapt_tool.create_app())
     response = client.post("/agent/env-details/generate", json={})
     assert response.status_code == 503
+
+
+
+def test_configured_scan_targets_environment_override_and_fallback():
+    assert configured_scan_targets(["yaml.example"], " env.example,other.example ") == ["env.example", "other.example"]
+    assert configured_scan_targets(["yaml.example"], "") == ["yaml.example"]
+    assert configured_scan_targets("yaml.example,second.example") == ["yaml.example", "second.example"]
