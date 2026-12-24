@@ -28,3 +28,10 @@ def test_cli_runs_only_exactly_allowlisted_target(monkeypatch):
     monkeypatch.setenv("VAPT_SCAN_ALLOWED_TARGETS", "approved.example")
     monkeypatch.setattr(vapt_tool, "_get_scanner", lambda scan_type: FakeScanner)
     vapt_tool.run_scan("https://approved.example/path", "web", no_report=True)
+
+def test_legacy_cli_refuses_out_of_scope_target(monkeypatch):
+    import src.main as legacy_main
+    monkeypatch.setenv("VAPT_SCAN_ALLOWED_TARGETS", "approved.example")
+    with pytest.raises(SystemExit) as exc:
+        legacy_main.run_scan("https://not-approved.example", "web")
+    assert exc.value.code == 2
