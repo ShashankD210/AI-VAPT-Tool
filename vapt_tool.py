@@ -239,12 +239,21 @@ def create_app() -> "FastAPI":
     from fastapi import Depends, FastAPI, Header, HTTPException  # type: ignore
     from fastapi.middleware.cors import CORSMiddleware  # type: ignore
     from src.api.security import is_target_allowed
+    from src.api.rate_limit import APIRateLimitMiddleware
+    from src.intel.osv import OsvQueryError, query_osv
+    from starlette.concurrency import run_in_threadpool
 
     app = FastAPI(
         title="AI-VAPT Tool API",
         description=__description__,
         version=__version__,
     )
+
+    try:
+        rate_limit = int(os.environ.get("VAPT_API_RATE_LIMIT", "60"))
+    except ValueError:
+        rate_limit = 60
+    app.add_middleware(APIRateLimitMiddleware, limit=max(1, min(rate_limit, 10000)))
 
     app.add_middleware(
         CORSMiddleware,
@@ -325,6 +334,24 @@ def create_app() -> "FastAPI":
 
         scanner = _get_scanner(scan_type)()
         return scanner.run(target)
+
+    @app.post("/intel/osv/query")
+    async def _osv_query(req: Dict[str, Any], _: None = Depends(require_api_access)) -> Dict[str, Any]:
+        """Look up advisories for an explicit package ecosystem/name/version."""
+        ecosystem = req.get("ecosystem")
+        name = req.get("name")
+        version = req.get("version")
+        if not all(isinstance(value, str) for value in (ecosystem, name, version)):
+            raise HTTPException(
+                status_code=422,
+                detail="ecosystem, name, and version must be strings.",
+            )
+        try:
+            return await run_in_threadpool(query_osv, ecosystem, name, version)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except OsvQueryError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     @app.post("/agent/random-scan")
     async def _random_scan(req: Dict[str, Any], _: None = Depends(require_api_access)) -> Dict[str, Any]:
