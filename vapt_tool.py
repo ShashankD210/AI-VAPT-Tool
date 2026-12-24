@@ -238,7 +238,7 @@ def create_app() -> "FastAPI":
     """Application factory used by uvicorn."""
     from fastapi import Depends, FastAPI, Header, HTTPException  # type: ignore
     from fastapi.middleware.cors import CORSMiddleware  # type: ignore
-    from src.api.security import is_target_allowed
+    from src.api.security import configured_scan_targets, is_target_allowed
     from src.api.rate_limit import APIRateLimitMiddleware
     from src.intel.osv import OsvQueryError, query_osv
     from starlette.concurrency import run_in_threadpool
@@ -319,13 +319,10 @@ def create_app() -> "FastAPI":
             raise HTTPException(status_code=422, detail="target is required")
         if scan_type not in {"web", "network", "api", "cloud"}:
             raise HTTPException(status_code=422, detail="Unsupported scan type")
-        allowed_targets = config.get("security.scan_allowed_targets", [])
-        if os.environ.get("VAPT_SCAN_ALLOWED_TARGETS"):
-            allowed_targets = [
-                item.strip()
-                for item in os.environ["VAPT_SCAN_ALLOWED_TARGETS"].split(",")
-                if item.strip()
-            ]
+        allowed_targets = configured_scan_targets(
+            config.get("security.scan_allowed_targets", []),
+            os.environ.get("VAPT_SCAN_ALLOWED_TARGETS"),
+        )
         if not is_target_allowed(target, scan_type, allowed_targets):
             raise HTTPException(
                 status_code=403,
@@ -862,7 +859,20 @@ def _get_scanner(scan_type: str):
 
 
 def run_scan(target: str, scan_type: str, output_dir: str = ".", no_report: bool = False) -> None:
-    """Run a single vulnerability scan and generate reports (HTML, JSON, PDF)."""
+    """Run a scan only when the target matches the explicit operator allowlist."""
+    from src.api.security import configured_scan_targets, is_target_allowed
+
+    allowed_targets = configured_scan_targets(
+        config.get("security.scan_allowed_targets", []),
+        os.environ.get("VAPT_SCAN_ALLOWED_TARGETS"),
+    )
+    if not is_target_allowed(target, scan_type, allowed_targets):
+        root_logger.error(
+            "Refusing out-of-scope or invalid target. Configure an exact "
+            "VAPT_SCAN_ALLOWED_TARGETS entry or security.scan_allowed_targets value."
+        )
+        raise SystemExit(2)
+
     root_logger.info("Starting %s scan on %s", scan_type, target)
     scanner_cls = _get_scanner(scan_type)
     if scanner_cls is None:
