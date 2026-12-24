@@ -81,7 +81,8 @@ These are templates, not an automatic deployment. Before enabling them, install 
 `GET /` and `GET /health` are public status endpoints. All POST endpoints require `Authorization: Bearer $VAPT_API_TOKEN` and are rate-limited:
 
 - `POST /scan` — requires an exact match in the configured scan allowlist.
-- `POST /intel/osv/query` — exact package ecosystem/name/version lookup in OSV.dev.\n- `POST /intel/osv/sbom` — bounded CycloneDX/SPDX JSON inventory analysis using OSV batch queries.
+- `POST /intel/osv/query` — exact package ecosystem/name/version lookup in OSV.dev.
+- `POST /intel/osv/sbom` — bounded CycloneDX/SPDX JSON inventory analysis using OSV batch queries.
 - `POST /agent/random-scan` — returns synthetic data only; does not scan a target.
 - `POST /agent/env-details/parse`
 - `POST /agent/env-details/generate`
