@@ -256,7 +256,12 @@ def create_app() -> "FastAPI":
         rate_limit = int(os.environ.get("VAPT_API_RATE_LIMIT", "60"))
     except ValueError:
         rate_limit = 60
-    app.add_middleware(APIRateLimitMiddleware, limit=max(1, min(rate_limit, 10000)))
+    redis_rate_limit_url = os.environ.get("VAPT_RATE_LIMIT_REDIS_URL", "").strip() or None
+    app.add_middleware(
+        APIRateLimitMiddleware,
+        limit=max(1, min(rate_limit, 10000)),
+        redis_url=redis_rate_limit_url,
+    )
 
     app.add_middleware(
         CORSMiddleware,
