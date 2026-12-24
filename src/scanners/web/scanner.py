@@ -9,7 +9,7 @@ from src.utils.logger import setup_logger
 
 logger = setup_logger("vapt.web")
 
-# Common vulnerability patterns for CVE detection
+# Heuristic patterns that may indicate suspicious input or markup
 XSS_PATTERNS = [
     r"<script[^>]*>",
     r"javascript:",
