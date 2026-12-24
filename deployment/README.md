@@ -30,6 +30,8 @@ sudoedit /etc/vapt-tool/vapt.env
 
 Replace the placeholder token with a unique high-entropy value (at least 32 characters) and replace the example allowlist with exact approved hostnames, IP addresses, or cloud bucket identifiers. Do not use wildcards. Keep this file out of source control and backup systems that are not approved for secrets.
 
+For a multi-worker or multi-host deployment, install the optional `api-redis` extra and set `VAPT_RATE_LIMIT_REDIS_URL` in this environment file to a private Redis endpoint (prefer `rediss://` with an ACL-scoped user). For example, change the install command in step 1 to include `api-redis`: `'/opt/vapt-tool[scan,report,api-redis]'`. Restrict Redis network access to the application hosts and do not reuse the API bearer token as the Redis credential. When configured, the API shares its POST rate counter through Redis and fails closed with HTTP 503 if Redis becomes unavailable. Verify Redis connectivity before enabling the service.
+
 ## 3. Install and review the systemd unit
 
 ```bash
@@ -76,6 +78,6 @@ If your Nginx distribution does not include `conf.d` from `http`, add the rate-z
 
 ## Important limitations
 
-The built-in API limiter is in-memory and per worker. Nginx's shared zone provides a gateway-level limit for this single-host deployment; multi-host deployments should use a shared gateway/WAF or shared rate-limit store. The OSV.dev endpoint requires outbound HTTPS access. OSV matches are package-version advisory candidates, not proof that a deployed artifact is exploitable. Keep scanner targets within a written authorized scope.
+Without `VAPT_RATE_LIMIT_REDIS_URL`, the built-in API limiter is in-memory and per worker. Nginx's shared zone provides a gateway-level limit for this single-host deployment. For multi-worker or multi-host deployments, install the `api-redis` extra and configure the shared Redis URL, or enforce limits through a shared gateway/WAF. Redis failure intentionally denies POST requests with HTTP 503 rather than silently falling back to per-process counters. The OSV.dev endpoint requires outbound HTTPS access. OSV matches are package-version advisory candidates, not proof that a deployed artifact is exploitable. Keep scanner targets within a written authorized scope.
 
 This runbook and the accompanying service/proxy files are templates. They do not install services, issue certificates, change firewall rules, or deploy themselves.
