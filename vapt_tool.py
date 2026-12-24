@@ -31,6 +31,8 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from starlette.requests import Request
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # VERSION
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -240,7 +242,7 @@ def create_app() -> "FastAPI":
     from fastapi.middleware.cors import CORSMiddleware  # type: ignore
     from src.api.security import configured_scan_targets, is_target_allowed
     from src.api.rate_limit import APIRateLimitMiddleware
-    from src.intel.osv import OsvQueryError, query_osv
+    from src.intel.osv import OsvQueryError, query_osv\n    from src.intel.sbom import analyze_sbom
     from starlette.concurrency import run_in_threadpool
 
     app = FastAPI(
@@ -345,6 +347,40 @@ def create_app() -> "FastAPI":
             )
         try:
             return await run_in_threadpool(query_osv, ecosystem, name, version)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except OsvQueryError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+    @app.post("/intel/osv/sbom")
+    async def _osv_sbom(request: Request, _: None = Depends(require_api_access)) -> Dict[str, Any]:
+        """Analyze a CycloneDX or SPDX JSON SBOM against OSV.dev."""
+        max_bytes = 1_048_576
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > max_bytes:
+                    raise HTTPException(status_code=413, detail="SBOM upload exceeds the 1 MiB limit.")
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid Content-Length header.")
+        chunks = []
+        total = 0
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > max_bytes:
+                raise HTTPException(status_code=413, detail="SBOM upload exceeds the 1 MiB limit.")
+            chunks.append(chunk)
+        try:
+            payload = json.loads(b"".join(chunks).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=400, detail="Request body must be valid UTF-8 JSON.") from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=422, detail="Request body must be a JSON object.")
+        document = payload.get("sbom", payload)
+        format_hint = payload.get("format") if "sbom" in payload else None
+        try:
+            return await run_in_threadpool(analyze_sbom, document, format_hint)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except OsvQueryError as exc:

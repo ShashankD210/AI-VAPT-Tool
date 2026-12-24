@@ -36,7 +36,7 @@ Install with `./install.sh`; use `./install.sh --dev` for development dependenci
 - Public: `GET /`, `GET /health`.
 - Bearer token required: `POST /scan`, `POST /intel/osv/query`, `POST /agent/random-scan`, `POST /agent/env-details/parse`, `POST /agent/env-details/generate`, `POST /reports/html`.
 - `POST /scan` and both CLI scan entry points require the target to match the same exact allowlist. Empty scope denies scans.
-- `POST /intel/osv/query` requires exact `ecosystem`, `name`, and `version` fields. OSV results are advisory matches, not proof of exploitability or an automated CVE severity verdict.
+- `POST /intel/osv/query` requires exact `ecosystem`, `name`, and `version` fields. `POST /intel/osv/sbom` accepts CycloneDX/SPDX JSON (max 1 MiB, 500 components) and checks supported versioned PURLs through OSV batch API. OSV results are advisory matches, not proof of exploitability or an automated CVE severity verdict.
 - Web/API scan targets must be HTTP(S) URLs; network targets must be single IP addresses; cloud targets may be bucket identifiers or HTTP(S) URLs.
 - Random scan endpoint returns synthetic demonstration output and does not scan a real target.
 

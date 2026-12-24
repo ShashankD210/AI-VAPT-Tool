@@ -52,7 +52,7 @@ curl -X POST http://127.0.0.1:8000/intel/osv/query \
   -d '{"ecosystem":"PyPI","name":"requests","version":"2.31.0"}'
 ```
 
-The response includes OSV advisory IDs and CVE aliases when present. OSV data is an enrichment signal, not a definitive determination that a deployed artifact is exploitable. Verify package provenance, vendor advisories, patched versions, backports, and runtime inventory before assigning severity or remediation.
+The response includes OSV advisory IDs and CVE aliases when present. `POST /intel/osv/sbom` also accepts CycloneDX or SPDX JSON and batch-checks up to 500 versioned components with supported Package URLs (PURLs); uploads are limited to 1 MiB. Missing-version or unsupported-PURL entries are skipped and counted. OSV data is an enrichment signal, not a definitive determination that a deployed artifact is exploitable. Verify package provenance, vendor advisories, patched versions, backports, and runtime inventory before assigning severity or remediation.
 
 ## Production deployment templates
 
@@ -81,7 +81,7 @@ These are templates, not an automatic deployment. Before enabling them, install 
 `GET /` and `GET /health` are public status endpoints. All POST endpoints require `Authorization: Bearer $VAPT_API_TOKEN` and are rate-limited:
 
 - `POST /scan` — requires an exact match in the configured scan allowlist.
-- `POST /intel/osv/query` — exact package ecosystem/name/version lookup in OSV.dev.
+- `POST /intel/osv/query` — exact package ecosystem/name/version lookup in OSV.dev.\n- `POST /intel/osv/sbom` — bounded CycloneDX/SPDX JSON inventory analysis using OSV batch queries.
 - `POST /agent/random-scan` — returns synthetic data only; does not scan a target.
 - `POST /agent/env-details/parse`
 - `POST /agent/env-details/generate`
