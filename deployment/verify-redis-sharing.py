@@ -29,8 +29,11 @@ async def main() -> None:
     if not redis_url:
         raise SystemExit("VAPT_RATE_LIMIT_REDIS_URL must be set")
     # Separate instances model distinct Uvicorn worker processes.
-    first = APIRateLimitMiddleware(lambda *_: None, limit=1, redis_url=redis_url)
-    second = APIRateLimitMiddleware(lambda *_: None, limit=1, redis_url=redis_url)
+    async def downstream(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+    first = APIRateLimitMiddleware(downstream, limit=1, redis_url=redis_url)
+    second = APIRateLimitMiddleware(downstream, limit=1, redis_url=redis_url)
     identity = f"198.18.{secrets.randbelow(256)}.{secrets.randbelow(254) + 1}"
     try:
         first_status = await invoke(first, identity)
