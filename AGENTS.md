@@ -44,7 +44,8 @@ Install with `./install.sh`; use `./install.sh --dev` for development dependenci
 
 - `deployment/vapt-tool.service`: non-root systemd service, loopback listener, filesystem restrictions.
 - `deployment/vapt.env.example`: secret and target allowlist template.
-- `deployment/nginx-vapt.conf`: TLS reverse proxy and gateway request limiting. Its `limit_req_zone` must be declared in Nginx's global `http` block.
+- `deployment/nginx-vapt.conf`: TLS reverse proxy and gateway request limiting.
+- `deployment/nginx-http-rate-limit.conf`: include from Nginx's global `http` context to declare the shared `limit_req_zone`.
 
 Templates require local review, correct ownership/permissions, real certificates, and a controlled deployment. The in-process limiter is not shared across workers or hosts; rely on the reverse proxy/WAF or shared storage for an enforceable production limit.
 
