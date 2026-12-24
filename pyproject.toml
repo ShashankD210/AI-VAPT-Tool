@@ -31,6 +31,9 @@ workers = [
     "celery[redis]>=5.3",
     "redis>=4.6",
 ]
+api-redis = [
+    "redis>=4.6",
+]
 db = [
     "sqlalchemy>=2.0",
     "psycopg2-binary>=2.9",
