@@ -29,7 +29,7 @@ nltk>=3.8.1
 sqlalchemy>=2.0.18
 psycopg2-binary>=2.9.6
 redis>=4.6.0
-alembic>=1.11.1
+alembic>=1.20.1
 
 # Security / Auth
 cryptography>=41.0.2
