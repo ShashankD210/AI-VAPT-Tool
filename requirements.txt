@@ -15,7 +15,7 @@ aiohttp>=3.8.5
 python-nmap>=0.7.1
 scapy>=2.5.0
 paramiko>=3.2.0
-selenium>=4.10.0
+selenium>=4.55.0
 
 # AI / ML
 numpy>=1.24.3
