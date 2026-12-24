@@ -15,6 +15,10 @@ for command in systemctl systemd-analyze stat curl; do need "$command"; done
 env_meta="$(stat -c '%U:%G %a' "$ENV_FILE")"
 [[ "$env_meta" == "root:vapt 640" ]] || fail "Expected $ENV_FILE ownership/mode root:vapt 640; found $env_meta"
 pass "Secret environment file ownership and mode"
+# Load the protected KEY=value deployment configuration without printing secrets.
+set -a
+. "$ENV_FILE"
+set +a
 UNIT_FILE="/etc/systemd/system/$SERVICE_NAME"
 [[ -f "$UNIT_FILE" ]] || fail "Systemd unit missing: $UNIT_FILE"
 systemd-analyze verify "$UNIT_FILE" || fail "systemd-analyze verify failed"
@@ -33,7 +37,11 @@ check_property PrivateTmp yes
 check_property PrivateDevices yes
 check_property RestrictSUIDSGID yes
 check_property MemoryDenyWriteExecute yes
+check_property RestrictAddressFamilies "AF_UNIX AF_INET AF_INET6"
 pass "Systemd runtime hardening properties"
+APP_META="$(stat -c '%U:%G %a' /opt/vapt-tool)"
+[[ "$APP_META" == "root:vapt 750" ]] || fail "Expected /opt/vapt-tool ownership/mode root:vapt 750; found $APP_META"
+pass "Application tree ownership and permissions"
 systemctl is-active --quiet "$SERVICE_NAME" || fail "$SERVICE_NAME is not active"
 pass "Systemd service is active"
 need nginx
