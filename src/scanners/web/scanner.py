@@ -79,7 +79,8 @@ class WebScanner:
                         "type": "sqli",
                         "severity": "critical",
                         "finding": "SQL injection indicators found",
-                        "cve": "CVE-2024-XXXX (example)",
+                        "cve": None,
+                        "reference_note": "Heuristic SQL-pattern match; manually validate exploitability.",
                         "location": target,
                     })
                     summary["critical"] += 1
