@@ -32,7 +32,7 @@ redis>=4.6.0
 alembic>=1.11.1
 
 # Security / Auth
-cryptography>=41.0.2
+cryptography>=51.0.1
 pyjwt>=2.8.0
 passlib>=1.7.4
 bcrypt>=4.0.1
