@@ -30,7 +30,7 @@ Alternatively, configure `security.scan_allowed_targets` as a YAML list in `vapt
 
 The API binds to `127.0.0.1` by default. Configure `security.cors_origins` with exact trusted browser origins if browser access is needed. Do not expose the service directly to the internet; use the reviewed TLS reverse-proxy template in `deployment/nginx-vapt.conf`.
 
-All POST endpoints are rate-limited per client IP by the API process (default 60 requests/minute, configurable with `VAPT_API_RATE_LIMIT`). This in-memory limiter is defense-in-depth only and is not shared across workers/instances. The Nginx template adds a gateway-level limit; use a shared gateway/WAF or Redis-backed limiter for multi-instance deployments.
+All POST endpoints are rate-limited per client IP (default 60 requests/minute, configurable with `VAPT_API_RATE_LIMIT`). By default, the limiter is in-memory and per process. For shared enforcement across workers/hosts, install `python -m pip install -e ".[api-redis]"` and set `VAPT_RATE_LIMIT_REDIS_URL=redis://...`; the Redis Lua increment/expiry is atomic and requests fail closed with HTTP 503 if Redis is unavailable. Keep Redis private and use authentication/TLS as appropriate. The Nginx template remains an additional gateway-level limit.
 
 Example authorized scan request:
 
