@@ -508,9 +508,14 @@ def generate_env_details_html(
     """
     now = datetime.datetime.now().isoformat()
     cards: List[str] = []
-    for idx, block in enumerate(blocks, start=1):
+    severity_names = ("critical", "high", "medium", "low", "other")
+    total_summary = {name: 0 for name in severity_names}
+
+    for idx, block in enumerate(blocks if isinstance(blocks, list) else [], start=1):
+        if not isinstance(block, dict):
+            block = {}
         parsed = block.get("json")
-        raw = html_mod.escape(block.get("raw", ""))
+        raw = html_mod.escape(str(block.get("raw") or ""))
         parsed_pre = ""
         if parsed is not None:
             parsed_pre = (
@@ -518,26 +523,47 @@ def generate_env_details_html(
                 f"<pre>{html_mod.escape(json.dumps(parsed, indent=2))}</pre>"
             )
 
-        # Handle vulnerability blocks (from scan results)
-        if isinstance(parsed, dict) and parsed.get("vulnerabilities"):
-            vulns = parsed.get("vulnerabilities", [])
-            summary = parsed.get("summary", {})
+        # Build summaries from the actual finding rows, not caller-supplied totals.
+        if isinstance(parsed, dict) and isinstance(parsed.get("vulnerabilities"), list):
+            vulns = [
+                item for item in parsed["vulnerabilities"] if isinstance(item, dict)
+            ]
+            block_summary = {name: 0 for name in severity_names}
             vuln_rows = ""
-            for v in vulns:
-                sev = v.get('severity', 'low')
-                vuln_rows += f"<tr><td>{html_mod.escape(v.get('type', ''))}</td><td class='sev-{sev}'>{html_mod.escape(str(sev))}</td><td>{html_mod.escape(v.get('cve', 'N/A'))}</td><td>{html_mod.escape(v.get('finding', ''))}</td></tr>"
+            for vuln in vulns:
+                severity = str(vuln.get("severity") or "unknown")
+                bucket = severity.lower()
+                if bucket not in severity_names:
+                    bucket = "other"
+                block_summary[bucket] += 1
+                total_summary[bucket] += 1
 
+                # CSS classes are selected from a fixed set; all displayed data is escaped.
+                css_severity = bucket if bucket != "other" else ""
+                finding_type = html_mod.escape(str(vuln.get("type") or ""))
+                finding_severity = html_mod.escape(severity)
+                cve_value = vuln.get("cve")
+                cve_text = "N/A" if cve_value in (None, "") else str(cve_value)
+                finding = html_mod.escape(str(vuln.get("finding") or ""))
+                vuln_rows += (
+                    f"<tr><td>{finding_type}</td>"
+                    f"<td class='sev-{css_severity}'>{finding_severity}</td>"
+                    f"<td>{html_mod.escape(cve_text)}</td><td>{finding}</td></tr>"
+                )
+
+            target = html_mod.escape(str(parsed.get("target") or ""))
             cards.append(
                 f"""
             <div class="card">
-              <h2>Block #{idx} - {html_mod.escape(parsed.get('target', ''))}</h2>
+              <h2>Block #{idx} - {target}</h2>
               <div class="meta">Timestamp: {html_mod.escape(now)}</div>
               <h3>Summary</h3>
               <div class="summary">
-                <span class="badge critical">☠ Critical: {summary.get('critical', 0)}</span>
-                <span class="badge high">🔥 High: {summary.get('high', 0)}</span>
-                <span class="badge medium">⚠️ Medium: {summary.get('medium', 0)}</span>
-                <span class="badge low">ℹ️ Low: {summary.get('low', 0)}</span>
+                <span class="badge critical">☠ Critical: {block_summary['critical']}</span>
+                <span class="badge high">🔥 High: {block_summary['high']}</span>
+                <span class="badge medium">⚠️ Medium: {block_summary['medium']}</span>
+                <span class="badge low">ℹ️ Low: {block_summary['low']}</span>
+                <span class="badge">Other: {block_summary['other']}</span>
               </div>
               <h3>Vulnerabilities</h3>
               <table>
@@ -697,11 +723,12 @@ def generate_env_details_html(
   </header>
 
   <div class="summary">
-    <span class="badge critical">☠ Critical: {html_mod.escape(str(0))}</span>
-    <span class="badge high">🔥 High: {html_mod.escape(str(0))}</span>
-    <span class="badge medium">⚠️ Medium: {html_mod.escape(str(0))}</span>
-    <span class="badge low">ℹ️ Low: {html_mod.escape(str(0))}</span>
-    <span class="badge">📦 Blocks: {html_mod.escape(str(len(blocks)))}</span>
+    <span class="badge critical">☠ Critical: {total_summary["critical"]}</span>
+    <span class="badge high">🔥 High: {total_summary["high"]}</span>
+    <span class="badge medium">⚠️ Medium: {total_summary["medium"]}</span>
+    <span class="badge low">ℹ️ Low: {total_summary["low"]}</span>
+    <span class="badge">Other: {total_summary["other"]}</span>
+    <span class="badge">📦 Blocks: {len(blocks) if isinstance(blocks, list) else 0}</span>
   </div>
 
   {body}
