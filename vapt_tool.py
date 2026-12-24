@@ -427,30 +427,30 @@ def generate_random_details(
     return f"<environment_details>\n{payload}\n</environment_details>"
 
 
-# Random vulnerability/CVE data for testing and simulation
+# Synthetic finding templates for testing and UI demonstrations
 _RANDOM_VULNS = {
     "web": [
-        ("missing-header", "medium", "CVE-2012-5195", "Missing X-Frame-Options header"),
-        ("missing-header", "medium", "CVE-2015-1846", "Missing Content-Security-Policy header"),
-        ("xss", "high", "CVE-2024-27098", "Reflected XSS vulnerability detected"),
-        ("sqli", "critical", "CVE-2024-25701", "SQL injection in login form"),
-        ("missing-header", "high", "CVE-2024-47424", "Missing HSTS header"),
+        ("missing-header", "medium", None, "Missing X-Frame-Options header"),
+        ("missing-header", "medium", None, "Missing Content-Security-Policy header"),
+        ("xss", "high", None, "Reflected XSS vulnerability detected"),
+        ("sqli", "critical", None, "SQL injection in login form"),
+        ("missing-header", "high", None, "Missing HSTS header"),
     ],
     "network": [
-        ("open-port", "critical", "CVE-2022-35951", "Redis exposed on port 6379"),
-        ("open-port", "high", "CVE-2024-2984", "MySQL exposed on port 3306"),
-        ("open-port", "medium", "CVE-2023-38408", "SSH service detected"),
-        ("open-port", "high", "CVE-2024-38416", "MongoDB exposed on port 27017"),
+        ("open-port", "critical", None, "Redis exposed on port 6379"),
+        ("open-port", "high", None, "MySQL exposed on port 3306"),
+        ("open-port", "medium", None, "SSH service detected"),
+        ("open-port", "high", None, "MongoDB exposed on port 27017"),
     ],
     "api": [
-        ("missing-csp", "high", "CVE-2024-21617", "API endpoint missing CSP header"),
-        ("credential-exposure", "critical", "CVE-2024-4322", "API key exposed in response"),
-        ("insecure-endpoint", "medium", "CVE-2024-5535", "Unauthenticated endpoint"),
+        ("missing-csp", "high", None, "API endpoint missing CSP header"),
+        ("credential-exposure", "critical", None, "API key exposed in response"),
+        ("insecure-endpoint", "medium", None, "Unauthenticated endpoint"),
     ],
     "cloud": [
-        ("public-storage", "critical", "CVE-2024-27098", "Public S3 bucket detected"),
-        ("metadata-exposure", "critical", "CVE-2024-1086", "IMDS endpoint accessible"),
-        ("misconfiguration", "high", "CVE-2023-49103", "Security group too permissive"),
+        ("public-storage", "critical", None, "Public S3 bucket detected"),
+        ("metadata-exposure", "critical", None, "IMDS endpoint accessible"),
+        ("misconfiguration", "high", None, "Security group too permissive"),
     ],
 }
 
