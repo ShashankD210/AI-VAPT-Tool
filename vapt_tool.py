@@ -236,8 +236,9 @@ class TrainingPipeline:
 # ═══════════════════════════════════════════════════════════════════════════════
 def create_app() -> "FastAPI":
     """Application factory used by uvicorn."""
-    from fastapi import FastAPI  # type: ignore
+    from fastapi import Depends, FastAPI, Header, HTTPException  # type: ignore
     from fastapi.middleware.cors import CORSMiddleware  # type: ignore
+    from src.api.security import is_target_allowed
 
     app = FastAPI(
         title="AI-VAPT Tool API",
@@ -247,10 +248,10 @@ def create_app() -> "FastAPI":
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=config.get("security.cors_origins", ["*"]),
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_origins=config.get("security.cors_origins", []),
+        allow_credentials=config.get("security.cors_allow_credentials", False),
+        allow_methods=config.get("security.cors_methods", ["GET", "POST"]),
+        allow_headers=config.get("security.cors_headers", ["Authorization", "Content-Type"]),
     )
 
     @app.get("/")
@@ -261,15 +262,27 @@ def create_app() -> "FastAPI":
     async def _health() -> Dict[str, str]:
         return {"status": "healthy"}
 
+    def require_api_access(authorization: Optional[str] = Header(default=None)) -> None:
+        """Require a server-side bearer token for every operational API route."""
+        expected = os.environ.get("VAPT_API_TOKEN", "").strip()
+        if not expected:
+            raise HTTPException(
+                status_code=503,
+                detail="API is disabled until VAPT_API_TOKEN is configured.",
+            )
+        from src.api.security import authorization_matches
+        if not authorization_matches(authorization, expected):
+            raise HTTPException(status_code=401, detail="Valid bearer token required.")
+
     @app.post("/agent/env-details/parse")
-    async def _parse_env_details(payload: Dict[str, str]) -> Dict[str, Any]:
+    async def _parse_env_details(payload: Dict[str, str], _: None = Depends(require_api_access)) -> Dict[str, Any]:
         """Parse <environment_details> blocks from *payload['text']*."""
         text = payload.get("text", "")
         blocks = parse_environment_details(text)
         return {"blocks_found": len(blocks), "blocks": blocks}
 
     @app.post("/agent/env-details/generate")
-    async def _generate_env_details(req: Dict[str, Any]) -> Dict[str, str]:
+    async def _generate_env_details(req: Dict[str, Any], _: None = Depends(require_api_access)) -> Dict[str, str]:
         """Generate a random <environment_details> block.  Pass *seed* and
         *fields* (dict) in the JSON body to customise output."""
         seed = req.get("seed")
@@ -278,7 +291,7 @@ def create_app() -> "FastAPI":
         return {"block": block}
 
     @app.post("/reports/html")
-    async def _html_report(req: Dict[str, Any]) -> Dict[str, str]:
+    async def _html_report(req: Dict[str, Any], _: None = Depends(require_api_access)) -> Dict[str, str]:
         """Build an HTML vulnerability report wrapped in
         ``<environment_details>``.  Body: ``{"blocks": [...], "title": "..."}``"""
         blocks = req.get("blocks", [])
@@ -287,18 +300,44 @@ def create_app() -> "FastAPI":
         return {"report": report}
 
     @app.post("/scan")
-    async def _scan_endpoint(req: Dict[str, Any]) -> Dict[str, Any]:
+    async def _scan_endpoint(req: Dict[str, Any], _: None = Depends(require_api_access)) -> Dict[str, Any]:
         """Run vulnerability scan via API.
         Body: ``{"target": "https://example.com", "type": "web|network|api|cloud"}``"""
         target = req.get("target", "")
         scan_type = req.get("type", "web")
 
         if not target:
-            return {"error": "target is required", "status": "failed"}
+            raise HTTPException(status_code=422, detail="target is required")
+        if scan_type not in {"web", "network", "api", "cloud"}:
+            raise HTTPException(status_code=422, detail="Unsupported scan type")
+        allowed_targets = config.get("security.scan_allowed_targets", [])
+        if os.environ.get("VAPT_SCAN_ALLOWED_TARGETS"):
+            allowed_targets = [
+                item.strip()
+                for item in os.environ["VAPT_SCAN_ALLOWED_TARGETS"].split(",")
+                if item.strip()
+            ]
+        if not is_target_allowed(target, scan_type, allowed_targets):
+            raise HTTPException(
+                status_code=403,
+                detail="Target is not in security.scan_allowed_targets / VAPT_SCAN_ALLOWED_TARGETS.",
+            )
 
         scanner = _get_scanner(scan_type)()
-        result = scanner.run(target)
-        return result
+        return scanner.run(target)
+
+    @app.post("/agent/random-scan")
+    async def _random_scan(req: Dict[str, Any], _: None = Depends(require_api_access)) -> Dict[str, Any]:
+        """Return synthetic findings for UI/demo testing; this does not scan a target."""
+        scan_type = req.get("type", "web")
+        count = req.get("count", 5)
+        if scan_type not in {"web", "network", "api", "cloud"}:
+            raise HTTPException(status_code=422, detail="Unsupported scan type")
+        if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= 20:
+            raise HTTPException(status_code=422, detail="count must be an integer from 1 to 20")
+        return generate_random_scan_result(
+            seed=req.get("seed"), count=count, scan_type=scan_type
+        )
 
     return app
 
@@ -440,7 +479,14 @@ def generate_random_scan_result(
         "type": scan_type,
         "status": "completed",
         "vulnerabilities": [
-            {"type": t, "severity": sev, "cve": cve, "finding": finding, "location": "/"}
+            {
+                "type": t,
+                "severity": sev,
+                "cve": None,
+                "finding": finding,
+                "location": "/",
+                "reference_note": "Synthetic demonstration data; not a real finding or CVE attribution.",
+            }
             for t, sev, cve, finding in selected
         ],
         "summary": summary,
