@@ -4,7 +4,7 @@ uvicorn[standard]>=0.23.0
 pydantic>=2.0.0
 pyyaml>=6.0.1
 python-dotenv>=1.0.0
-click>=8.1.4
+click>=8.5.1
 rich>=13.4.2
 
 # Scanning
