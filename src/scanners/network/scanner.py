@@ -8,7 +8,7 @@ from src.utils.logger import setup_logger
 
 logger = setup_logger("vapt.network")
 
-# Common vulnerable services and their CVEs
+# Common service ports that warrant manual review
 VULNERABLE_SERVICES = {
     21: {"service": "ftp", "severity": "high", "cve": None},
     22: {"service": "ssh", "severity": "medium", "cve": None},
