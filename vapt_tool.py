@@ -216,6 +216,7 @@ def create_app() -> "FastAPI":
     from fastapi.middleware.cors import CORSMiddleware  # type: ignore
     from src.api.security import configured_scan_targets, is_target_allowed
     from src.api.rate_limit import APIRateLimitMiddleware
+    from src.api.middleware import RequestSizeLimitMiddleware
     from src.utils.logger import RequestLoggingMiddleware
     from src.intel.osv import OsvQueryError, query_osv
     from src.intel.sbom import analyze_sbom
@@ -233,6 +234,7 @@ def create_app() -> "FastAPI":
         rate_limit = 60
     redis_rate_limit_url = os.environ.get("VAPT_RATE_LIMIT_REDIS_URL", "").strip() or None
     app.add_middleware(RequestLoggingMiddleware)
+    app.add_middleware(RequestSizeLimitMiddleware, max_bytes=2_097_152)
 
     app.add_middleware(
         APIRateLimitMiddleware,
