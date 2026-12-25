@@ -27,8 +27,8 @@ import random
 import re
 import string
 import sys
-from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from src.utils.logger import setup_logger
 from typing import Any, Dict, List, Optional
 
 from starlette.requests import Request
@@ -93,32 +93,6 @@ class DatabaseError(VAPTException):
 # ═══════════════════════════════════════════════════════════════════════════════
 # LOGGING  (src/utils/logger.py)
 # ═══════════════════════════════════════════════════════════════════════════════
-def setup_logger(
-    name: str = "vapt",
-    log_file: Optional[str] = None,
-    level: int = logging.INFO,
-) -> logging.Logger:
-    """Create and configure a logger instance."""
-    logger = logging.getLogger(name)
-    logger.setLevel(level)
-    formatter = logging.Formatter(
-        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-    )
-
-    if log_file:
-        fh = RotatingFileHandler(
-            log_file, maxBytes=10 * 1024 * 1024, backupCount=5
-        )
-        fh.setFormatter(formatter)
-        logger.addHandler(fh)
-
-    ch = logging.StreamHandler(sys.stdout)
-    ch.setFormatter(formatter)
-    logger.addHandler(ch)
-
-    return logger
-
-
 root_logger = setup_logger("vapt")
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -242,6 +216,7 @@ def create_app() -> "FastAPI":
     from fastapi.middleware.cors import CORSMiddleware  # type: ignore
     from src.api.security import configured_scan_targets, is_target_allowed
     from src.api.rate_limit import APIRateLimitMiddleware
+    from src.utils.logger import RequestLoggingMiddleware
     from src.intel.osv import OsvQueryError, query_osv
     from src.intel.sbom import analyze_sbom
     from starlette.concurrency import run_in_threadpool
@@ -257,6 +232,8 @@ def create_app() -> "FastAPI":
     except ValueError:
         rate_limit = 60
     redis_rate_limit_url = os.environ.get("VAPT_RATE_LIMIT_REDIS_URL", "").strip() or None
+    app.add_middleware(RequestLoggingMiddleware)
+
     app.add_middleware(
         APIRateLimitMiddleware,
         limit=max(1, min(rate_limit, 10000)),
