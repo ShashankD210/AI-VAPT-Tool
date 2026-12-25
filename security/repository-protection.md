@@ -11,8 +11,11 @@ Create or update an active repository ruleset with these settings:
 
 - Require a pull request before merging.
 - Require at least one approval from someone other than the PR author.
-- Require review from Code Owners; `.github/CODEOWNERS` lists the repository
-  owner for workflow and security policy changes.
+- Require review from Code Owners for security-sensitive files only after a
+  second maintainer or team is assigned in `.github/CODEOWNERS`. Do not require
+  the sole repository owner to approve their own pull request; that creates an
+  unfulfillable review requirement. Until a second reviewer is designated,
+  keep Code Owner review advisory and retain the independent-approval rule.
 - Dismiss stale approvals when new commits are pushed.
 - Require conversation resolution.
 - Require these status checks from the `tests` workflow:
@@ -31,11 +34,13 @@ Do not assume that the existing ruleset is sufficient.
 ## Rollout
 
 1. Confirm all three required status-check names appear on a successful PR.
-2. Create the ruleset scoped only to `main` and initially validate its effect.
-3. Enable enforcement after the required checks are stable.
-4. Verify that a direct push to `main` is rejected and that a PR with a failing
+2. Designate at least one independent reviewer and update CODEOWNERS to name that
+   maintainer or team before requiring Code Owner review.
+3. Create the ruleset scoped only to `main` and initially validate its effect.
+4. Enable enforcement after the required checks are stable.
+5. Verify that a direct push to `main` is rejected and that a PR with a failing
    check cannot merge.
-5. Keep a documented emergency procedure and review bypass events.
+6. Keep a documented emergency procedure and review bypass events.
 
 ## Operational limitation
 
