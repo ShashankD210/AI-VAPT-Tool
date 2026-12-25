@@ -85,3 +85,35 @@ def test_configured_scan_targets_environment_override_and_fallback():
     assert configured_scan_targets(["yaml.example"], " env.example,other.example ") == ["env.example", "other.example"]
     assert configured_scan_targets(["yaml.example"], "") == ["yaml.example"]
     assert configured_scan_targets("yaml.example,second.example") == ["yaml.example", "second.example"]
+
+def test_api_rejects_invalid_and_oversized_scan_targets(monkeypatch):
+    from fastapi.testclient import TestClient
+    import vapt_tool
+
+    monkeypatch.setenv("VAPT_API_TOKEN", "test-token-which-is-long-enough-for-tests-123456")
+    monkeypatch.setenv("VAPT_SCAN_ALLOWED_TARGETS", "approved.example")
+    client = TestClient(vapt_tool.create_app())
+    headers = {"Authorization": "Bearer test-token-which-is-long-enough-for-tests-123456"}
+
+    for payload in (
+        {"target": 123, "type": "web"},
+        {"target": " " * 3, "type": "web"},
+        {"target": "x" * 2049, "type": "web"},
+        {"target": "https://approved.example", "type": []},
+    ):
+        response = client.post("/scan", json=payload, headers=headers)
+        assert response.status_code == 422
+
+
+def test_api_bounds_report_and_parse_inputs(monkeypatch):
+    from fastapi.testclient import TestClient
+    import vapt_tool
+
+    monkeypatch.setenv("VAPT_API_TOKEN", "test-token-which-is-long-enough-for-tests-123456")
+    client = TestClient(vapt_tool.create_app())
+    headers = {"Authorization": "Bearer test-token-which-is-long-enough-for-tests-123456"}
+
+    assert client.post("/agent/env-details/parse", json={"text": 1}, headers=headers).status_code == 422
+    assert client.post("/agent/env-details/parse", json={"text": "x" * 1_000_001}, headers=headers).status_code == 422
+    assert client.post("/reports/html", json={"blocks": "not-a-list"}, headers=headers).status_code == 422
+    assert client.post("/reports/html", json={"blocks": [], "title": "x" * 201}, headers=headers).status_code == 422
