@@ -53,3 +53,18 @@ Only test systems you own or have explicit written permission to assess. Do not
 use this project to access, disrupt, or extract data from systems outside an
 authorized scope. Reports should demonstrate impact with the minimum testing
 necessary and avoid destructive actions.
+
+
+## SSRF scope and redirects
+
+Web, API, and cloud HTTP probes use the configured exact-match target allowlist.
+Wildcard and suffix matches are not accepted. HTTP requests explicitly disable
+automatic redirect following; a 3xx response is observed but its Location target
+is not requested. Target URLs containing credentials or malformed ports are
+rejected.
+
+This is not a substitute for network egress controls or DNS pinning. Operators
+who allowlist hostnames should ensure their DNS records are controlled and
+should restrict outbound traffic from the scanner host/container to the intended
+assessment networks. Private and internal targets remain usable when explicitly
+authorized because internal VAPT assessments are a supported use case.
