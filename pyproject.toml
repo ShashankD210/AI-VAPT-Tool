@@ -13,14 +13,13 @@ dependencies = [
     "uvicorn[standard]>=0.23",
     "pyyaml>=6.0",
     # Security floors for vulnerable transitive dependencies found by pip-audit.
-    "Pillow>=13.0.0",
-    "soupsieve>=4.0.0",
 ]
 
 [project.optional-dependencies]
 scan = [
     "requests>=2.31",
     "beautifulsoup4>=4.12",
+    "soupsieve>=4.0.0",
     "lxml>=4.9",
     "python-nmap>=0.7.1",
     "scapy>=2.5",
@@ -45,6 +44,7 @@ report = [
     "matplotlib>=3.7",
     "plotly>=5.15",
     "weasyprint>=59",
+    "Pillow>=13.0.0",
 ]
 dev = [
     "pytest>=7.4",
