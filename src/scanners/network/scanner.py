@@ -58,6 +58,7 @@ class NetworkScanner:
                                 summary[svc_info["severity"]] += 1
 
         except ImportError:
+            scan_status = "partial"
             logger.warning("python-nmap not installed - skipping port scanning")
         except Exception:
             scan_status = "partial"
