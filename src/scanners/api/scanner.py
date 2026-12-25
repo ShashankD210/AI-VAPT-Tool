@@ -71,6 +71,7 @@ class APIScanner:
                     logger.warning("API endpoint request failed for %s: %s", url, exc)
 
         except ImportError:
+            scan_status = "partial"
             logger.warning("requests not installed - skipping API checks")
         except Exception:
             scan_status = "partial"
