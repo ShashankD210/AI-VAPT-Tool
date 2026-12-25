@@ -6,6 +6,7 @@ from typing import Any
 
 from src.exceptions import ScanError
 from src.utils.logger import setup_logger
+from src.utils.findings import finalize_findings
 
 logger = setup_logger("vapt.api")
 
@@ -75,6 +76,7 @@ class APIScanner:
             scan_status = "partial"
             logger.exception("Unexpected scanner failure")
 
+        vulnerabilities, summary = finalize_findings(vulnerabilities)
         return {
             "target": target,
             "type": "api",
