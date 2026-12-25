@@ -1,7 +1,11 @@
 """Tests for API authentication and scope enforcement."""
 import pytest
 
-from src.api.security import authorization_matches, configured_scan_targets, is_target_allowed
+from src.api.security import (
+    authorization_matches,
+    configured_scan_targets,
+    is_target_allowed,
+)
 
 
 def test_bearer_token_requires_exact_match():
@@ -37,6 +41,7 @@ def test_scope_is_empty_by_default():
 
 def test_scan_api_requires_authentication_and_explicit_scope(monkeypatch):
     from fastapi.testclient import TestClient
+
     import vapt_tool
 
     monkeypatch.setenv("VAPT_API_TOKEN", "test-token-which-is-long-enough-for-tests-123456")
@@ -72,6 +77,7 @@ def test_scan_api_requires_authentication_and_explicit_scope(monkeypatch):
 
 def test_operational_api_is_disabled_without_token(monkeypatch):
     from fastapi.testclient import TestClient
+
     import vapt_tool
 
     monkeypatch.delenv("VAPT_API_TOKEN", raising=False)
@@ -80,14 +86,19 @@ def test_operational_api_is_disabled_without_token(monkeypatch):
     assert response.status_code == 503
 
 
-
 def test_configured_scan_targets_environment_override_and_fallback():
-    assert configured_scan_targets(["yaml.example"], " env.example,other.example ") == ["env.example", "other.example"]
+    assert configured_scan_targets(
+        ["yaml.example"], " env.example,other.example "
+    ) == ["env.example", "other.example"]
     assert configured_scan_targets(["yaml.example"], "") == ["yaml.example"]
-    assert configured_scan_targets("yaml.example,second.example") == ["yaml.example", "second.example"]
+    assert configured_scan_targets(
+        "yaml.example,second.example"
+    ) == ["yaml.example", "second.example"]
+
 
 def test_api_rejects_invalid_and_oversized_scan_targets(monkeypatch):
     from fastapi.testclient import TestClient
+
     import vapt_tool
 
     monkeypatch.setenv("VAPT_API_TOKEN", "test-token-which-is-long-enough-for-tests-123456")
@@ -107,6 +118,7 @@ def test_api_rejects_invalid_and_oversized_scan_targets(monkeypatch):
 
 def test_api_bounds_report_and_parse_inputs(monkeypatch):
     from fastapi.testclient import TestClient
+
     import vapt_tool
 
     monkeypatch.setenv("VAPT_API_TOKEN", "test-token-which-is-long-enough-for-tests-123456")
@@ -118,11 +130,15 @@ def test_api_bounds_report_and_parse_inputs(monkeypatch):
     assert client.post("/reports/html", json={"blocks": "not-a-list"}, headers=headers).status_code == 422
     assert client.post("/reports/html", json={"blocks": [], "title": "x" * 201}, headers=headers).status_code == 422
 
-@pytest.mark.parametrize("target", [
-    "https://approved.example:99999/",
-    "https://approved.example:not-a-port/",
-    "https://user:pass@approved.example/",
-    "http:///missing-host",
-])
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "https://approved.example:99999/",
+        "https://approved.example:not-a-port/",
+        "https://user:pass@approved.example/",
+        "http:///missing-host",
+    ],
+)
 def test_malformed_or_credentialed_urls_fail_closed(target):
     assert not is_target_allowed(target, "web", ["approved.example"])

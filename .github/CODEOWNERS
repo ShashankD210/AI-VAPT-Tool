@@ -1,0 +1,5 @@
+# Security-sensitive CI and policy files require designated-owner review once the
+# repository ruleset enables "require review from Code Owners".
+/.github/workflows/ @ShashankD210
+/security/ @ShashankD210
+/SECURITY.md @ShashankD210

@@ -19,6 +19,9 @@ pass "Secret environment file ownership and mode"
 set -a
 . "$ENV_FILE"
 set +a
+[[ "${VAPT_API_TOKEN:-}" != "" && "${#VAPT_API_TOKEN}" -ge 32 ]] || fail "VAPT_API_TOKEN must contain at least 32 characters"
+[[ "$VAPT_API_TOKEN" != *replace-with-* ]] || fail "VAPT_API_TOKEN still contains the example placeholder"
+pass "API token is configured and meets the minimum length (value not displayed)"
 UNIT_FILE="/etc/systemd/system/$SERVICE_NAME"
 [[ -f "$UNIT_FILE" ]] || fail "Systemd unit missing: $UNIT_FILE"
 systemd-analyze verify "$UNIT_FILE" || fail "systemd-analyze verify failed"
@@ -47,16 +50,32 @@ pass "Systemd service is active"
 need nginx
 nginx -t || fail "Nginx configuration test failed"
 pass "Nginx configuration parses"
-curl --fail --silent --show-error --max-time 5 "$LOCAL_HEALTH_URL" >/dev/null || fail "Local API health check failed: $LOCAL_HEALTH_URL"
+curl --proto '=http' --fail --silent --show-error --max-time 5 "$LOCAL_HEALTH_URL" >/dev/null || fail "Local API health check failed: $LOCAL_HEALTH_URL"
 pass "Local API health endpoint"
 if [[ -n "$PUBLIC_HEALTH_URL" ]]; then
     [[ "$PUBLIC_HEALTH_URL" == https://* ]] || fail "VAPT_PUBLIC_HEALTH_URL must use https://"
-    curl --fail --silent --show-error --max-time 10 "$PUBLIC_HEALTH_URL" >/dev/null || fail "Public TLS health check failed: $PUBLIC_HEALTH_URL"
-    pass "Public HTTPS health endpoint"
+    curl --proto '=https' --fail --silent --show-error --max-time 10 "$PUBLIC_HEALTH_URL" >/dev/null || fail "Public TLS health check failed: $PUBLIC_HEALTH_URL"
+    pass "Public HTTPS health endpoint (certificate verification enabled)"
 else
     warn "Set VAPT_PUBLIC_HEALTH_URL=https://your-host/health to verify public TLS and proxy routing."
 fi
 if [[ -n "${VAPT_RATE_LIMIT_REDIS_URL:-}" ]]; then
+    python - <<'PY'
+import os
+from urllib.parse import urlsplit
+
+url = urlsplit(os.environ["VAPT_RATE_LIMIT_REDIS_URL"])
+if url.scheme not in {"redis", "rediss"} or not url.hostname:
+    raise SystemExit("Redis URL must use redis:// or rediss:// and include a host")
+if url.password is None:
+    raise SystemExit("Redis URL must include a password (use a dedicated ACL user)")
+if url.scheme == "redis" and url.hostname not in {"localhost", "127.0.0.1", "::1"}:
+    raise SystemExit("Remote Redis connections must use rediss:// TLS")
+if url.scheme == "redis":
+    print("WARN: Redis is local and authenticated but not TLS-encrypted.")
+else:
+    print("PASS: Redis URL uses TLS and password authentication.")
+PY
     python - <<'PY'
 import asyncio
 import os
@@ -70,7 +89,7 @@ async def main():
         await client.aclose()
 asyncio.run(main())
 PY
-    pass "Configured Redis endpoint responds to PING"
+    pass "Configured Redis endpoint authenticates and responds to PING"
     python deployment/verify-redis-sharing.py
     pass "Independent API middleware instances share one Redis rate-limit counter"
 else
