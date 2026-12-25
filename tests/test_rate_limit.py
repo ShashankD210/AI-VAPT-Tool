@@ -137,7 +137,7 @@ def test_redis_backend_integration_when_configured():
         await middleware(scope, receive, send)
         second_status = next(m["status"] for m in responses if m["type"] == "http.response.start")
         await redis.delete(key)
-        await redis.aclose()
+        await redis.close()
         return first_status, second_status
 
     assert asyncio.run(run()) == (204, 429)
