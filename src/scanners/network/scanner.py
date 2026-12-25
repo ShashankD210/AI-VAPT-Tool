@@ -29,6 +29,7 @@ class NetworkScanner:
         vulnerabilities = []
         open_ports = []
         summary = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+        scan_status = "completed"
 
         try:
             import nmap  # type: ignore
@@ -57,13 +58,14 @@ class NetworkScanner:
 
         except ImportError:
             logger.warning("python-nmap not installed - skipping port scanning")
-        except Exception as exc:
-            logger.debug("Scan partial due to error: %s", exc)
+        except Exception:
+            scan_status = "partial"
+            logger.exception("Unexpected scanner failure")
 
         return {
             "target": target,
             "type": "network",
-            "status": "completed",
+            "status": scan_status,
             "open_ports": open_ports,
             "vulnerabilities": vulnerabilities,
             "summary": summary,

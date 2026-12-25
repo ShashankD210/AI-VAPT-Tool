@@ -295,6 +295,8 @@ def create_app() -> "FastAPI":
     async def _parse_env_details(payload: Dict[str, str], _: None = Depends(require_api_access)) -> Dict[str, Any]:
         """Parse <environment_details> blocks from *payload['text']*."""
         text = payload.get("text", "")
+        if not isinstance(text, str) or len(text) > 1_000_000:
+            raise HTTPException(status_code=422, detail="text must be a string of at most 1,000,000 characters")
         blocks = parse_environment_details(text)
         return {"blocks_found": len(blocks), "blocks": blocks}
 
@@ -304,6 +306,12 @@ def create_app() -> "FastAPI":
         *fields* (dict) in the JSON body to customise output."""
         seed = req.get("seed")
         fields = req.get("fields")
+        if seed is not None and (not isinstance(seed, (str, int)) or isinstance(seed, bool) or len(str(seed)) > 128):
+            raise HTTPException(status_code=422, detail="seed must be a string or integer of at most 128 characters")
+        if fields is not None and (not isinstance(fields, dict) or len(fields) > 20):
+            raise HTTPException(status_code=422, detail="fields must be an object with at most 20 entries")
+        if isinstance(fields, dict) and any(not isinstance(k, str) or not isinstance(val, str) or len(k) > 64 or len(val) > 512 for k, val in fields.items()):
+            raise HTTPException(status_code=422, detail="field names and values must be strings no longer than 64 and 512 characters")
         block = generate_random_details(seed=seed, fields=fields)
         return {"block": block}
 
@@ -313,6 +321,12 @@ def create_app() -> "FastAPI":
         ``<environment_details>``.  Body: ``{"blocks": [...], "title": "..."}``"""
         blocks = req.get("blocks", [])
         title = req.get("title", "VAPT Scan Report")
+        if not isinstance(blocks, list) or len(blocks) > 100:
+            raise HTTPException(status_code=422, detail="blocks must be a list containing at most 100 items")
+        if not isinstance(title, str) or not title.strip() or len(title) > 200:
+            raise HTTPException(status_code=422, detail="title must be a non-empty string of at most 200 characters")
+        if any(not isinstance(block, dict) for block in blocks):
+            raise HTTPException(status_code=422, detail="each report block must be an object")
         report = generate_env_details_html(blocks, title=title)
         return {"report": report}
 
@@ -323,9 +337,9 @@ def create_app() -> "FastAPI":
         target = req.get("target", "")
         scan_type = req.get("type", "web")
 
-        if not target:
-            raise HTTPException(status_code=422, detail="target is required")
-        if scan_type not in {"web", "network", "api", "cloud"}:
+        if not isinstance(target, str) or not target.strip() or len(target) > 2048:
+            raise HTTPException(status_code=422, detail="target must be a non-empty string of at most 2048 characters")
+        if not isinstance(scan_type, str) or scan_type not in {"web", "network", "api", "cloud"}:
             raise HTTPException(status_code=422, detail="Unsupported scan type")
         allowed_targets = configured_scan_targets(
             config.get("security.scan_allowed_targets", []),
@@ -338,7 +352,11 @@ def create_app() -> "FastAPI":
             )
 
         scanner = _get_scanner(scan_type)()
-        return scanner.run(target)
+        try:
+            return await run_in_threadpool(scanner.run, target)
+        except Exception as exc:
+            root_logger.exception("Scanner execution failed for type=%s", scan_type)
+            raise HTTPException(status_code=502, detail="Scanner execution failed; consult server logs") from exc
 
     @app.post("/intel/osv/query")
     async def _osv_query(req: Dict[str, Any], _: None = Depends(require_api_access)) -> Dict[str, Any]:
@@ -401,9 +419,10 @@ def create_app() -> "FastAPI":
             raise HTTPException(status_code=422, detail="Unsupported scan type")
         if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= 20:
             raise HTTPException(status_code=422, detail="count must be an integer from 1 to 20")
-        return generate_random_scan_result(
-            seed=req.get("seed"), count=count, scan_type=scan_type
-        )
+        seed = req.get("seed")
+        if seed is not None and (not isinstance(seed, (str, int)) or isinstance(seed, bool) or len(str(seed)) > 128):
+            raise HTTPException(status_code=422, detail="seed must be a string or integer of at most 128 characters")
+        return generate_random_scan_result(seed=seed, count=count, scan_type=scan_type)
 
     return app
 

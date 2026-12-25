@@ -28,6 +28,7 @@ class APIScanner:
         vulnerabilities = []
         endpoints_tested = 0
         summary = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+        scan_status = "completed"
 
         try:
             import requests  # type: ignore
@@ -64,18 +65,20 @@ class APIScanner:
                         })
                         summary["critical"] += 1
 
-                except RequestException:
-                    pass
+                except RequestException as exc:
+                    scan_status = "partial"
+                    logger.warning("API endpoint request failed for %s: %s", url, exc)
 
         except ImportError:
             logger.warning("requests not installed - skipping API checks")
-        except Exception as exc:
-            logger.debug("Scan partial due to error: %s", exc)
+        except Exception:
+            scan_status = "partial"
+            logger.exception("Unexpected scanner failure")
 
         return {
             "target": target,
             "type": "api",
-            "status": "completed",
+            "status": scan_status,
             "endpoints_tested": endpoints_tested,
             "vulnerabilities": vulnerabilities,
             "summary": summary,

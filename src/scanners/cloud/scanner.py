@@ -22,6 +22,7 @@ class CloudScanner:
         vulnerabilities = []
         services = []
         summary = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+        scan_status = "completed"
 
         try:
             import requests  # type: ignore
@@ -42,8 +43,9 @@ class CloudScanner:
                             "location": url,
                         })
                         summary["critical"] += 1
-                except RequestException:
-                    pass
+                except RequestException as exc:
+                    scan_status = "partial"
+                    logger.warning("Cloud storage request failed: %s", exc)
 
             if "169.254.169.254" in target or "metadata" in target.lower():
                 services.append({"name": "metadata", "status": "endpoint-exposed"})
@@ -59,13 +61,14 @@ class CloudScanner:
 
         except ImportError:
             logger.warning("requests not installed - skipping cloud checks")
-        except Exception as exc:
-            logger.debug("Scan partial due to error: %s", exc)
+        except Exception:
+            scan_status = "partial"
+            logger.exception("Unexpected scanner failure")
 
         return {
             "target": target,
             "type": "cloud",
-            "status": "completed",
+            "status": scan_status,
             "services": services,
             "vulnerabilities": vulnerabilities,
             "summary": summary,

@@ -87,3 +87,57 @@ def test_non_post_requests_bypass_rate_limiter():
         receive, send,
     ))
     assert called == ["GET"]
+
+
+
+def test_redis_backend_integration_when_configured():
+    """Exercise the actual Redis counter when CI provides a Redis service."""
+    import os
+    import pytest
+
+    redis_url = os.environ.get("VAPT_RATE_LIMIT_REDIS_URL")
+    if not redis_url:
+        pytest.skip("VAPT_RATE_LIMIT_REDIS_URL is not configured")
+    try:
+        from redis.asyncio import from_url
+    except ImportError:
+        pytest.skip("redis package is not installed")
+
+    async def run():
+        redis = from_url(redis_url, decode_responses=True, socket_connect_timeout=2, socket_timeout=2)
+        await redis.ping()
+        key_prefix = f"vapt:rate-limit:"
+        # Use a dedicated test identity and clear only its current test bucket.
+        import time
+        window = int(time.time()) // 60
+        key = f"{key_prefix}{window}:198.51.100.77"
+        await redis.delete(key)
+        middleware = APIRateLimitMiddleware(
+            lambda *args: None, limit=1, window_seconds=60
+        )
+        middleware._redis = redis
+        responses = []
+
+        async def app(scope, receive, send):
+            await send({"type": "http.response.start", "status": 204, "headers": []})
+            await send({"type": "http.response.body", "body": b""})
+
+        middleware.app = app
+
+        async def send(message):
+            responses.append(message)
+
+        async def receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        scope = {"type": "http", "method": "POST", "client": ("198.51.100.77", 1234)}
+        await middleware(scope, receive, send)
+        first_status = next(m["status"] for m in responses if m["type"] == "http.response.start")
+        responses.clear()
+        await middleware(scope, receive, send)
+        second_status = next(m["status"] for m in responses if m["type"] == "http.response.start")
+        await redis.delete(key)
+        await redis.close()
+        return first_status, second_status
+
+    assert asyncio.run(run()) == (204, 429)
