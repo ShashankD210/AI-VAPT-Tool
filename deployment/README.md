@@ -1,6 +1,6 @@
 # Production deployment runbook (systemd + Nginx)
 
-This runbook is a starting point for a Debian/Ubuntu-style Linux host with systemd and Nginx. Adapt package installation, certificate provisioning, paths, and firewall rules to your distribution and organization. Review the unit with your platform/security team before production use.
+This runbook is a starting point for a Debian/Ubuntu-style Linux host with systemd and Nginx. The application requires Python 3.11 or newer. Adapt package installation, certificate provisioning, paths, and firewall rules to your distribution and organization. Review the unit with your platform/security team before production use.
 
 ## 1. Prepare a dedicated service identity and application directory
 
