@@ -96,3 +96,54 @@ If Redis is not configured, shared multi-worker rate limiting is not verified. I
 Without `VAPT_RATE_LIMIT_REDIS_URL`, the built-in API limiter is in-memory and per worker. Nginx's shared zone provides a gateway-level limit for this single-host deployment. For multi-worker or multi-host deployments, install the `api-redis` extra and configure the shared Redis URL, or enforce limits through a shared gateway/WAF. Redis failure intentionally denies POST requests with HTTP 503 rather than silently falling back to per-process counters. The OSV.dev endpoint requires outbound HTTPS access. OSV matches are package-version advisory candidates, not proof that a deployed artifact is exploitable. Keep scanner targets within a written authorized scope.
 
 This runbook and the accompanying service/proxy files are templates. They do not install services, issue certificates, change firewall rules, or deploy themselves.
+
+
+## Docker deployment
+
+Build the non-root runtime image from the repository root:
+
+```sh
+docker build -t ai-vapt-tool:latest .
+```
+
+Run it with a strong API token and an explicit comma-separated scan allowlist.
+Do not publish the API port to an untrusted network without TLS termination and
+network-level access controls:
+
+```sh
+docker run --rm --name ai-vapt-tool \
+  -p 127.0.0.1:8000:8000 \
+  -e VAPT_API_TOKEN="$(openssl rand -hex 32)" \
+  -e VAPT_SCAN_ALLOWED_TARGETS="approved.example,192.0.2.10" \
+  ai-vapt-tool:latest
+```
+
+For shared rate limits across replicas, configure
+`VAPT_RATE_LIMIT_REDIS_URL` to a reachable Redis instance. The container runs
+as the unprivileged `vapt` user and exposes a `/health` health check. The image
+does not embed credentials or scan targets; provide them at runtime.
+
+
+## Docker Compose deployment
+
+The repository includes a hardened Compose stack with an internal Redis service,
+persistent Redis data, a non-root VAPT container, read-only root filesystem,
+dropped Linux capabilities, resource limits, and localhost-only API publishing.
+
+Set runtime values in your shell (use a URL-safe hexadecimal Redis password):
+
+```sh
+export REDIS_PASSWORD="$(openssl rand -hex 32)"
+export VAPT_API_TOKEN="$(openssl rand -hex 32)"
+export VAPT_SCAN_ALLOWED_TARGETS="approved.example,192.0.2.10"
+docker compose up --build -d
+docker compose ps
+curl --fail http://127.0.0.1:8000/health
+```
+
+Inspect structured service logs with `docker compose logs -f vapt` and stop
+the stack with `docker compose down`. Redis data is retained in the named
+`redis-data` volume; remove it only when intentionally resetting rate-limit
+state. The published API is bound to loopback; put an authenticated TLS reverse
+proxy in front of it before allowing remote access. Replace example scan
+targets with systems for which you have explicit written authorization.

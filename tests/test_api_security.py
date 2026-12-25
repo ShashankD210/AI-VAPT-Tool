@@ -117,3 +117,12 @@ def test_api_bounds_report_and_parse_inputs(monkeypatch):
     assert client.post("/agent/env-details/parse", json={"text": "x" * 1_000_001}, headers=headers).status_code == 422
     assert client.post("/reports/html", json={"blocks": "not-a-list"}, headers=headers).status_code == 422
     assert client.post("/reports/html", json={"blocks": [], "title": "x" * 201}, headers=headers).status_code == 422
+
+@pytest.mark.parametrize("target", [
+    "https://approved.example:99999/",
+    "https://approved.example:not-a-port/",
+    "https://user:pass@approved.example/",
+    "http:///missing-host",
+])
+def test_malformed_or_credentialed_urls_fail_closed(target):
+    assert not is_target_allowed(target, "web", ["approved.example"])

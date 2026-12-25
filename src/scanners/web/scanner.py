@@ -6,6 +6,7 @@ from typing import Any
 
 from src.exceptions import ScanError
 from src.utils.logger import setup_logger
+from src.utils.findings import finalize_findings
 
 logger = setup_logger("vapt.web")
 
@@ -87,6 +88,7 @@ class WebScanner:
                     summary["critical"] += 1
 
         except ImportError:
+            scan_status = "partial"
             logger.warning("requests not installed - skipping HTTP checks")
         except RequestException as exc:
             scan_status = "partial"
@@ -95,6 +97,7 @@ class WebScanner:
             scan_status = "partial"
             logger.exception("Unexpected scanner failure")
 
+        vulnerabilities, summary = finalize_findings(vulnerabilities)
         return {
             "target": target,
             "type": "web",

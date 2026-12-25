@@ -5,6 +5,7 @@ from typing import Any
 
 from src.exceptions import ScanError
 from src.utils.logger import setup_logger
+from src.utils.findings import finalize_findings
 
 logger = setup_logger("vapt.cloud")
 
@@ -60,11 +61,13 @@ class CloudScanner:
                 summary["critical"] += 1
 
         except ImportError:
+            scan_status = "partial"
             logger.warning("requests not installed - skipping cloud checks")
         except Exception:
             scan_status = "partial"
             logger.exception("Unexpected scanner failure")
 
+        vulnerabilities, summary = finalize_findings(vulnerabilities)
         return {
             "target": target,
             "type": "cloud",

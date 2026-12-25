@@ -106,12 +106,12 @@ def test_redis_backend_integration_when_configured():
     async def run():
         redis = from_url(redis_url, decode_responses=True, socket_connect_timeout=2, socket_timeout=2)
         await redis.ping()
-        key_prefix = f"vapt:rate-limit:"
-        # Use a dedicated test identity and clear only its current test bucket.
+        # Unique synthetic identity: never flush or modify unrelated Redis data.
+        import secrets
         import time
+        identity = f"redis-integration-{secrets.token_hex(8)}"
         window = int(time.time()) // 60
-        key = f"{key_prefix}{window}:198.51.100.77"
-        await redis.delete(key)
+        key = f"vapt:rate-limit:{window}:{identity}"
         middleware = APIRateLimitMiddleware(
             lambda *args: None, limit=1, window_seconds=60
         )
@@ -130,7 +130,7 @@ def test_redis_backend_integration_when_configured():
         async def receive():
             return {"type": "http.request", "body": b"", "more_body": False}
 
-        scope = {"type": "http", "method": "POST", "client": ("198.51.100.77", 1234)}
+        scope = {"type": "http", "method": "POST", "client": (identity, 1234)}
         await middleware(scope, receive, send)
         first_status = next(m["status"] for m in responses if m["type"] == "http.response.start")
         responses.clear()
