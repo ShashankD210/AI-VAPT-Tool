@@ -97,7 +97,6 @@ Without `VAPT_RATE_LIMIT_REDIS_URL`, the built-in API limiter is in-memory and p
 
 This runbook and the accompanying service/proxy files are templates. They do not install services, issue certificates, change firewall rules, or deploy themselves.
 
-
 ## Docker deployment
 
 Build the non-root runtime image from the repository root:
@@ -106,9 +105,7 @@ Build the non-root runtime image from the repository root:
 docker build -t ai-vapt-tool:latest .
 ```
 
-Run it with a strong API token and an explicit comma-separated scan allowlist.
-Do not publish the API port to an untrusted network without TLS termination and
-network-level access controls:
+Run it with a strong API token and an explicit comma-separated scan allowlist. Do not publish the API port to an untrusted network without TLS termination and network-level access controls:
 
 ```sh
 docker run --rm --name ai-vapt-tool \
@@ -118,17 +115,11 @@ docker run --rm --name ai-vapt-tool \
   ai-vapt-tool:latest
 ```
 
-For shared rate limits across replicas, configure
-`VAPT_RATE_LIMIT_REDIS_URL` to a reachable Redis instance. The container runs
-as the unprivileged `vapt` user and exposes a `/health` health check. The image
-does not embed credentials or scan targets; provide them at runtime.
-
+For shared rate limits across replicas, configure `VAPT_RATE_LIMIT_REDIS_URL` to a reachable Redis instance. The container runs as the unprivileged `vapt` user and exposes a `/health` health check. The image does not embed credentials or scan targets; provide them at runtime.
 
 ## Docker Compose deployment
 
-The repository includes a hardened Compose stack with an internal Redis service,
-persistent Redis data, a non-root VAPT container, read-only root filesystem,
-dropped Linux capabilities, resource limits, and localhost-only API publishing.
+The repository includes a hardened Compose stack with an internal Redis service, persistent Redis data, a non-root VAPT container, read-only root filesystem, dropped Linux capabilities, resource limits, fixed bridge addresses, and localhost-only API publishing.
 
 Set runtime values in your shell (use a URL-safe hexadecimal Redis password):
 
@@ -141,9 +132,18 @@ docker compose ps
 curl --fail http://127.0.0.1:8000/health
 ```
 
-Inspect structured service logs with `docker compose logs -f vapt` and stop
-the stack with `docker compose down`. Redis data is retained in the named
-`redis-data` volume; remove it only when intentionally resetting rate-limit
-state. The published API is bound to loopback; put an authenticated TLS reverse
-proxy in front of it before allowing remote access. Replace example scan
-targets with systems for which you have explicit written authorization.
+Inspect structured service logs with `docker compose logs -f vapt` and stop the stack with `docker compose down`. Redis data is retained in the named `redis-data` volume; remove it only when intentionally resetting rate-limit state. The published API is bound to loopback; put an authenticated TLS reverse proxy in front of it before allowing remote access. Replace example scan targets with systems for which you have explicit written authorization.
+
+### Compose egress filtering (required for the Docker profile)
+
+The VAPT service uses the dedicated `172.30.0.10` address and Redis uses `172.30.0.20`. The host-side nftables policy in `deployment/nftables-vapt-egress.nft` drops forwarded VAPT traffic to loopback, RFC1918, link-local, CGNAT, metadata, multicast, and reserved IPv4 ranges. It permits the Redis peer and allows private scan networks only when an operator adds their CIDRs to the `approved_private_targets_v4` set. Apply it on the Docker host after checking that `172.30.0.0/24` does not overlap any existing route:
+
+```sh
+sudo nft -c -f deployment/nftables-vapt-egress.nft
+sudo nft -f deployment/nftables-vapt-egress.nft
+sudo nft list table inet vapt_egress_guard
+```
+
+Persist the reviewed rules using the host distribution's nftables include mechanism. Do not blindly replace the host's complete firewall ruleset. If your host uses a different Docker subnet, update both `compose.yaml` and the nftables source match. The Compose network disables IPv6; if IPv6 is enabled later, add a fixed source address and equivalent IPv6 deny rules before deployment.
+
+This boundary blocks the private/loopback/link-local DNS-rebinding destinations even when a hostname is allowlisted. It does not limit all public egress to a list of approved IPs, so keep the exact application allowlist and redirect suppression enabled. A production systemd deployment needs an equivalent host/network egress policy at its actual network boundary; the Docker nftables file does not protect systemd-hosted processes.

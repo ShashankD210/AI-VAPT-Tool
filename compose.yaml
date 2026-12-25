@@ -12,7 +12,9 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
-    networks: [vapt-internal]
+    networks:
+      vapt-internal:
+        ipv4_address: 172.30.0.20
 
   vapt:
     build:
@@ -39,11 +41,17 @@ services:
     mem_limit: 1g
     cpus: 2.0
     restart: unless-stopped
-    networks: [vapt-internal]
+    networks:
+      vapt-internal:
+        ipv4_address: 172.30.0.10
 
 networks:
   vapt-internal:
     driver: bridge
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
 
 volumes:
   redis-data:

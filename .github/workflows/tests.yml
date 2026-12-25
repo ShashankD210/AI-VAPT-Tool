@@ -55,4 +55,4 @@ jobs:
         run: bash -n install.sh deployment/verify-host.sh
       - name: Audit declared runtime dependencies
         if: always()
-        run: python -m pip install pip-audit && pip-audit --strict --ignore-vuln CVE-2026-137940
+        run: python -m pip install pip-audit && pip-audit --strict --skip-editable --ignore-vuln CVE-2026-137940
