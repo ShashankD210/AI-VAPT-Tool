@@ -1,0 +1,49 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set a strong REDIS_PASSWORD in your environment}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a strong REDIS_PASSWORD in your environment}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [vapt-internal]
+
+  vapt:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      VAPT_API_TOKEN: ${VAPT_API_TOKEN:?Set a random API token of at least 32 characters}
+      VAPT_SCAN_ALLOWED_TARGETS: ${VAPT_SCAN_ALLOWED_TARGETS:?Set explicit authorized scan targets}
+      VAPT_RATE_LIMIT_REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+      VAPT_HOST: 0.0.0.0
+      VAPT_PORT: "8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 1g
+    cpus: 2.0
+    restart: unless-stopped
+    networks: [vapt-internal]
+
+networks:
+  vapt-internal:
+    driver: bridge
+
+volumes:
+  redis-data:
