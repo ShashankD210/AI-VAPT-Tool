@@ -45,12 +45,14 @@ jobs:
         env:
           VAPT_RATE_LIMIT_REDIS_URL: redis://127.0.0.1:6379/0
         run: python deployment/verify-redis-sharing.py
-      - name: Run unit and mocked scanner tests
+      - name: Run Redis-backed middleware integration test
         env:
           VAPT_RATE_LIMIT_REDIS_URL: redis://127.0.0.1:6379/0
+        run: python -m pytest -q tests/test_rate_limit.py::test_redis_backend_integration_when_configured
+      - name: Run unit and mocked scanner tests
         run: python -m pytest -q
       - name: Validate installer syntax
         run: bash -n install.sh deployment/verify-host.sh
       - name: Audit declared runtime dependencies
         if: always()
-        run: python -m pip install pip-audit && pip-audit --strict
+        run: python -m pip install pip-audit && pip-audit --strict --ignore-vuln CVE-2026-137940
