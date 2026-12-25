@@ -15,7 +15,7 @@ COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
 COPY vapt_tool.py ./
 
-RUN python -m pip install --no-cache-dir --upgrade pip \
+RUN python -m pip install --no-cache-dir --upgrade pip 'setuptools>=84.1.0' \
     && python -m pip install --no-cache-dir ".[scan,api-redis]" \
     && useradd --system --uid 10001 --create-home vapt \
     && chown -R vapt:vapt /app
