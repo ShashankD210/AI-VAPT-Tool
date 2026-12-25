@@ -109,4 +109,4 @@ python -m pytest -q
 bash -n install.sh
 ```
 
-CI runs these checks on Python 3.10, 3.11, and 3.12 and audits the installed core/development environment with pip-audit. Optional extras are not installed by the default CI job and should be audited in the deployment environment as well. No live target is contacted by the scanner regression suite.
+Python 3.11 or newer is required. Python 3.10 support was dropped because the patched Pillow release required to address the reported image-processing advisories no longer supports Python 3.10. CI runs the supported matrix on Python 3.11 and 3.12 and audits the installed feature set with pip-audit. No live target is contacted by the scanner regression suite.
