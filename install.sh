@@ -43,8 +43,8 @@ fi
 
 "$PYTHON" - <<'PY'
 import sys
-if sys.version_info < (3, 9):
-    raise SystemExit("Python 3.9 or newer is required.")
+if sys.version_info < (3, 11):
+    raise SystemExit("Python 3.11 or newer is required.")
 print(f"Using Python {sys.version.split()[0]}")
 PY
 
