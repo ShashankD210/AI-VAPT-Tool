@@ -122,3 +122,28 @@ For shared rate limits across replicas, configure
 `VAPT_RATE_LIMIT_REDIS_URL` to a reachable Redis instance. The container runs
 as the unprivileged `vapt` user and exposes a `/health` health check. The image
 does not embed credentials or scan targets; provide them at runtime.
+
+
+## Docker Compose deployment
+
+The repository includes a hardened Compose stack with an internal Redis service,
+persistent Redis data, a non-root VAPT container, read-only root filesystem,
+dropped Linux capabilities, resource limits, and localhost-only API publishing.
+
+Set runtime values in your shell (use a URL-safe hexadecimal Redis password):
+
+```sh
+export REDIS_PASSWORD="$(openssl rand -hex 32)"
+export VAPT_API_TOKEN="$(openssl rand -hex 32)"
+export VAPT_SCAN_ALLOWED_TARGETS="approved.example,192.0.2.10"
+docker compose up --build -d
+docker compose ps
+curl --fail http://127.0.0.1:8000/health
+```
+
+Inspect structured service logs with `docker compose logs -f vapt` and stop
+the stack with `docker compose down`. Redis data is retained in the named
+`redis-data` volume; remove it only when intentionally resetting rate-limit
+state. The published API is bound to loopback; put an authenticated TLS reverse
+proxy in front of it before allowing remote access. Replace example scan
+targets with systems for which you have explicit written authorization.
