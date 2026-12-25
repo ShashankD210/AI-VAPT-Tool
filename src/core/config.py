@@ -29,15 +29,15 @@ class Config:
         if not self.config_path.exists():
             return {}
         try:
-            with self.config_path.open("r", encoding="utf-8") as stream:
-                loaded = yaml.safe_load(stream)
+            content = self.config_path.read_text(encoding="utf-8")
+            if not content.strip():
+                return {}
+            loaded = yaml.safe_load(content)
         except (OSError, UnicodeError, yaml.YAMLError) as exc:
             raise ConfigError(
                 f"Failed to load configuration file: {self.config_path}"
             ) from exc
 
-        if loaded is None:
-            return {}
         if not isinstance(loaded, dict) or any(
             not isinstance(key, str) for key in loaded
         ):
