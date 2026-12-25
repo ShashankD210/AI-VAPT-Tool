@@ -88,6 +88,7 @@ class WebScanner:
                     summary["critical"] += 1
 
         except ImportError:
+            scan_status = "partial"
             logger.warning("requests not installed - skipping HTTP checks")
         except RequestException as exc:
             scan_status = "partial"
