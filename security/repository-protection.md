@@ -19,7 +19,6 @@ Create or update an active repository ruleset with these settings:
 - Dismiss stale approvals when new commits are pushed.
 - Require conversation resolution.
 - Require these status checks from the `tests` workflow:
-  - `test (3.10)`
   - `test (3.11)`
   - `test (3.12)`
 - Require branches to be up to date before merging.
@@ -54,7 +53,7 @@ cannot edit these rulesets.
 
 ## Rollout
 
-1. Confirm all three required status-check names appear on a successful PR.
+1. Confirm both required status-check names (`test (3.11)` and `test (3.12)`) appear on a successful PR.
 2. Review the effective scope and bypass actors of all active rulesets.
 3. Designate at least one independent reviewer and update CODEOWNERS to name that
    maintainer or team before requiring Code Owner review.
