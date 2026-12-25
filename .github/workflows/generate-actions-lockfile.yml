@@ -32,8 +32,12 @@ jobs:
         run: gh actions-lock --no-narrow
       - name: Ensure only the generated lockfile changed
         run: |
+          test -s .github/workflows/actions.lock || {
+            echo "The generator did not create a non-empty .github/workflows/actions.lock."
+            exit 1
+          }
           changed="$(git status --short --untracked-files=all | sed 's/^...//')"
-          if [[ "$changed" != ".github/workflows/actions.lock" ]]; then
+          if [[ -n "$changed" && "$changed" != ".github/workflows/actions.lock" ]]; then
             echo "Unexpected generator changes; inspect before committing:"
             git status --short
             exit 1
@@ -42,8 +46,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- .github/workflows/actions.lock; then
-            echo "The workflow dependency lockfile is already current."
+          if git ls-files --error-unmatch .github/workflows/actions.lock >/dev/null 2>&1 \
+            && git diff --quiet -- .github/workflows/actions.lock; then
+            echo "The tracked workflow dependency lockfile is already current."
             exit 0
           fi
           branch="automation/actions-lockfile-${GITHUB_RUN_ID}"
