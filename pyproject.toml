@@ -15,7 +15,6 @@ dependencies = [
     # Security floors for vulnerable transitive dependencies found by pip-audit.
     "filelock>=4.3.0",
     "Pillow>=13.0.0",
-    "setuptools>=84.1.0",
     "soupsieve>=4.0.0",
 ]
 
