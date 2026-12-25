@@ -22,6 +22,9 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          # Publishing a workflow file requires a token with the separate
+          # Workflows permission; do not persist the default GITHUB_TOKEN.
+          persist-credentials: false
       - name: Install pinned actions-lock extension
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,8 +47,15 @@ jobs:
           fi
       - name: Open a reviewable lockfile pull request
         env:
-          GH_TOKEN: ${{ github.token }}
+          # A fine-grained PAT or GitHub App token with Contents: write,
+          # Pull requests: write, and Workflows: write is required. The
+          # default GITHUB_TOKEN cannot create/update .github/workflows files.
+          GH_TOKEN: ${{ secrets.ACTIONS_LOCK_PR_TOKEN }}
         run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Configure ACTIONS_LOCK_PR_TOKEN with Contents, Pull requests, and Workflows write permissions."
+            exit 1
+          fi
           if git ls-files --error-unmatch .github/workflows/actions.lock >/dev/null 2>&1 \
             && git diff --quiet -- .github/workflows/actions.lock; then
             echo "The tracked workflow dependency lockfile is already current."
@@ -57,6 +67,7 @@ jobs:
           git switch -c "$branch"
           git add .github/workflows/actions.lock
           git commit -m "ci: generate GitHub Actions dependency lockfile"
+          gh auth setup-git
           git push origin "$branch"
           gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "CI: lock GitHub Actions workflow dependencies" \

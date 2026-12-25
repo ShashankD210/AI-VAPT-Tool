@@ -69,3 +69,16 @@ cannot edit these rulesets.
 The GitHub connector used for this repository can read the existing rulesets but
 does not have administration permission to create or change them. No branch
 protection setting has been represented as changed by this commit.
+
+## Actions lockfile automation credential
+
+The lockfile generator can resolve and create `.github/workflows/actions.lock`
+with the default `GITHUB_TOKEN`, but GitHub rejects pushing that workflow
+file unless the publishing credential also has the separate Workflows write
+permission. Configure the repository Actions secret
+`ACTIONS_LOCK_PR_TOKEN` as a fine-grained personal access token or GitHub App
+token scoped to this repository with Contents: write, Pull requests: write,
+and Workflows: write. The workflow deliberately fails with an actionable
+message when this secret is absent; it does not fall back to a credential
+that GitHub will reject. Rotate the token according to the repository's
+credential policy.
