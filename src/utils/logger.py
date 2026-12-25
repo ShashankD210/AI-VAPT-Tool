@@ -5,6 +5,8 @@ import json
 import logging
 import os
 import sys
+import time
+import uuid
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from typing import Any
@@ -46,3 +48,47 @@ def setup_logger(name: str = "vapt", log_file: str | None = None, level: int = l
         logger.addHandler(file_handler)
 
     return logger
+
+
+
+class RequestLoggingMiddleware:
+    """Log HTTP request outcomes without exposing bodies, credentials, or query strings."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+        self.logger = setup_logger("vapt.http")
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+
+        request_id = uuid.uuid4().hex
+        started = time.monotonic()
+        status_code = 500
+
+        async def send_with_status(message: dict[str, Any]) -> None:
+            nonlocal status_code
+            if message.get("type") == "http.response.start":
+                status_code = int(message.get("status", 500))
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_status)
+        except Exception:
+            self.logger.exception(
+                "http_request_failed",
+                extra={"request_id": request_id},
+            )
+            raise
+        finally:
+            self.logger.info(
+                "http_request_complete",
+                extra={
+                    "request_id": request_id,
+                    "method": scope.get("method", ""),
+                    "path": scope.get("path", ""),
+                    "status_code": status_code,
+                    "duration_ms": round((time.monotonic() - started) * 1000, 2),
+                },
+            )
