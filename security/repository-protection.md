@@ -27,23 +27,37 @@ Create or update an active repository ruleset with these settings:
 - Do not configure a bypass actor for routine contributors. Keep any emergency
   bypass narrowly assigned to repository administrators and audited.
 
-The existing active `DGTS` ruleset only blocks branch deletion and non-fast-forward
-updates; it does not require pull requests, approvals, or successful CI checks.
-Do not assume that the existing ruleset is sufficient.
+## Current ruleset observations
+
+The original active `DGTS` ruleset blocks branch deletion and non-fast-forward
+updates, but does not require pull requests, approvals, or successful CI checks.
+
+During the follow-up review, two additional active rulesets named `DGTS-1` and
+`DGTS-2` were visible. Both include the special `~ALL` ref pattern as well as
+`refs/heads/DGTS`. `DGTS-1` repeats the deletion/non-fast-forward rules.
+`DGTS-2` configures six required approvals, does not dismiss stale approvals,
+does not require Code Owner review or conversation resolution, and grants an
+always-on bypass to a repository-role actor. Confirm the effective scope of
+`~ALL` and the intended bypass behavior in GitHub before relying on these
+rulesets; if `~ALL` scopes them to every branch, the six-approval rule may
+unexpectedly affect all PRs while the bypass may allow a broad class of actors
+to skip it. The connected integration cannot edit these rulesets.
 
 ## Rollout
 
 1. Confirm all three required status-check names appear on a successful PR.
-2. Designate at least one independent reviewer and update CODEOWNERS to name that
+2. Review the effective scope and bypass actors of all active rulesets.
+3. Designate at least one independent reviewer and update CODEOWNERS to name that
    maintainer or team before requiring Code Owner review.
-3. Create the ruleset scoped only to `main` and initially validate its effect.
-4. Enable enforcement after the required checks are stable.
-5. Verify that a direct push to `main` is rejected and that a PR with a failing
+4. Create or update the ruleset scoped only to `main` and initially validate
+   its effect.
+5. Enable enforcement after the required checks are stable.
+6. Verify that a direct push to `main` is rejected and that a PR with a failing
    check cannot merge.
-6. Keep a documented emergency procedure and review bypass events.
+7. Keep a documented emergency procedure and review bypass events.
 
 ## Operational limitation
 
-The GitHub connector used for this repository can read the existing ruleset but
-does not have administration permission to create or change it. No branch
+The GitHub connector used for this repository can read the existing rulesets but
+does not have administration permission to create or change them. No branch
 protection setting has been represented as changed by this commit.
