@@ -32,16 +32,25 @@ Create or update an active repository ruleset with these settings:
 The original active `DGTS` ruleset blocks branch deletion and non-fast-forward
 updates, but does not require pull requests, approvals, or successful CI checks.
 
-During the follow-up review, two additional active rulesets named `DGTS-1` and
-`DGTS-2` were visible. Both include the special `~ALL` ref pattern as well as
-`refs/heads/DGTS`. `DGTS-1` repeats the deletion/non-fast-forward rules.
-`DGTS-2` configures six required approvals, does not dismiss stale approvals,
-does not require Code Owner review or conversation resolution, and grants an
-always-on bypass to a repository-role actor. Confirm the effective scope of
-`~ALL` and the intended bypass behavior in GitHub before relying on these
-rulesets; if `~ALL` scopes them to every branch, the six-approval rule may
-unexpectedly affect all PRs while the bypass may allow a broad class of actors
-to skip it. The connected integration cannot edit these rulesets.
+Two additional active rulesets named `DGTS-1` and `DGTS-2` are also present.
+GitHub defines the special `~ALL` ref pattern as matching all branches, so
+these rulesets are not limited to the branch named `DGTS`:
+
+- `DGTS` applies deletion and non-fast-forward protections to all branches.
+- `DGTS-1` duplicates those same protections across all branches.
+- `DGTS-2` requires six approving reviews across all branches, does not dismiss
+  stale approvals, and does not require Code Owner review or conversation
+  resolution. It also configures a `RepositoryRole` bypass actor with
+  `bypass_mode: always`; verify the intended role and retain this only if the
+  bypass is deliberately restricted to trusted administrators.
+
+The six-review requirement is likely impractical for a small maintainer group
+and can block ordinary PRs. Replace or narrow `DGTS-2` to `refs/heads/main`,
+set a realistic independent approval count (normally one for a small project),
+enable stale-review dismissal and conversation resolution, and limit bypass
+to an explicitly designated emergency administrator. Remove the duplicate
+`DGTS-1` ruleset if it has no separate purpose. The connected integration
+cannot edit these rulesets.
 
 ## Rollout
 
