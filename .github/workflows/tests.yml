@@ -56,10 +56,13 @@ jobs:
       - name: Audit installed third-party dependencies
         if: always()
         run: |
-          python -m pip install pip-audit
-          # Remove only the editable application distribution; audit all other
-          # installed packages, including the CI runner's build tooling.
+          # Keep the auditor and its own dependencies out of the environment
+          # being audited. pip-audit supports auditing a specific install path.
           python -m pip uninstall -y vapt-tool
-          # Upgrade known vulnerable transitive packages before the audit.
-          python -m pip install --upgrade "filelock>=4.3.0" "Pillow>=13.0.0" "setuptools>=84.1.0" "soupsieve>=4.0.0"
-          pip-audit --strict --local --ignore-vuln CVE-2026-137940
+          audit_venv=/tmp/pip-audit-venv
+          python -m venv "$audit_venv"
+          "$audit_venv/bin/python" -m pip install --upgrade pip pip-audit
+          # Ensure known vulnerable runtime/build packages are resolved to patched floors.
+          python -m pip install --upgrade "Pillow>=13.0.0" "setuptools>=84.1.0" "soupsieve>=4.0.0"
+          target_site="$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+          "$audit_venv/bin/pip-audit" --strict --path "$target_site" --ignore-vuln CVE-2026-137940
